@@ -1,0 +1,16 @@
+# interface
+
+Use this package when a dependency's surface is a set of operations and child dependencies that callers invoke directly, and that a test, a log or a transport also needs as data: a call value to send or record, and a product of implementations in which one coordinate is replaced. Declare the surface as a `protocol Interface` nested in a struct, conform the struct to it, and attach `@Interface`: a function requirement becomes an operation, and a property whose type is itself an `@Interface` struct becomes a child. Each operation gets a named symbol (`Store.Lookup`) with `Input`, `Output`, `Failure` and `Application` from swift-operation; the implementation is a product of closures and children from swift-product, whose memberwise initializer is the struct's; `Store.Call` is the coproduct of every operation and every child's calls from swift-coproduct, folded by `Call.Eliminator<Result>`; and `Store.Structure.<child>` is an `Interface.Member`, a name and a writable key path. Interface only connects these and defines no defaults, persistence, UI, assessment or test policy. `Execution Tests.swift` holds the worked examples.
+
+## Laws
+
+- An operation's closure receives its `Input`, whose members are the declared parameters by name (`$0.id`).
+- Calling an operation directly, running its `Application` on an implementation, and eliminating its `Call` run the same closure once, with the same input. Running an `Application` or dispatching a `Call` is `async throws`; a direct call keeps the declared effects exactly, typed failure included.
+- A child's calls are reached by injection (`store(.log.append("…"))`), and dispatching one runs exactly one leaf operation, in the child the injection names.
+- A noncopyable result survives typed execution.
+- Replacing a child through its member's `path` leaves every sibling coordinate as it was, in a product of children alone and in one that mixes children and operations.
+- An unlabelled `callAsFunction` requirement is the interface's `Interface.Primary` operation, and its input is also named `Request`.
+- A product of children implies no preferred implementation of any child. Defaults belong in an initializer the domain writes, choosing each child's implementation.
+- An operation's input conforms to nothing beyond what Swift infers unless asked: `inputConformances` names protocols for every input, and `inputAttributes` attaches derivations such as `"@Finite"` or `"@Representable"`, which swift-finite and swift-functor implement and check. Two spellings of one input type never select different behaviour. `@Operations` is never nested inside an `@Interface`.
+- `Unimplemented.value(output:failure:operation:)`, the fallback for an operation a test does not expect to be called, reports an issue through swift-issue-reporting on every use, so the running test fails. It exists only for outputs with a lawful empty value: `Void`, and a finished `AsyncStream` or `AsyncThrowingStream`. Any other operation needs an explicit test implementation; no domain value or typed error is invented.
+- The interface protocol is nested in the struct and named in its conformance list because macro expansion requires it, not because the domain does. `_Embeddings` is the hook `@Interface` emits for child injections and is never written by hand.

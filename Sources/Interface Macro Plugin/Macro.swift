@@ -1,0 +1,102 @@
+import Interface_Macro_Core
+import Operation_Macro_Core
+import SwiftSyntax
+import SwiftSyntaxBuilder
+import SwiftSyntaxMacros
+import Type_Algebra_Syntax
+
+public struct Macro: MemberMacro, ExtensionMacro {
+}
+
+extension Macro {
+    public static func expansion(
+        of node: AttributeSyntax,
+        attachedTo declaration: some DeclGroupSyntax,
+        providingExtensionsOf type: some TypeSyntaxProtocol,
+        conformingTo protocols: [TypeSyntax],
+        in context: some MacroExpansionContext
+    ) throws -> [ExtensionDeclSyntax] {
+        guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
+        let signature = try Self.analysis(of: semantic, owner: TypeSyntax(type))
+        let conformances = ["Interface_Macro.Interface.Structured"] + (signature.run == nil ? [] : ["Interface_Macro.Interface.Primary"])
+        return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
+    }
+
+    public static func expansion(
+        of node: AttributeSyntax,
+        providingMembersOf declaration: some DeclGroupSyntax,
+        conformingTo _: [TypeSyntax],
+        in context: some MacroExpansionContext
+    ) throws -> [DeclSyntax] {
+        guard let owner = declaration.as(StructDeclSyntax.self) else { return [] }
+        guard Self.conformsToSemantic(owner) else {
+            throw MacroExpansionErrorMessage(
+                "@Interface requires `\(owner.name.text)` to declare conformance to its own `Interface`; it is the model of its signature."
+            )
+        }
+        guard let semantic = Self.semantic(of: owner) else {
+            throw MacroExpansionErrorMessage(
+                "@Interface on a struct requires a nested semantic protocol named `Interface`."
+            )
+        }
+        let name =
+            owner.inheritanceClause?.inheritedTypes.lazy.compactMap { inherited -> TypeSyntax? in
+                guard let member = inherited.type.as(MemberTypeSyntax.self),
+                    member.name.text == semantic.name.text
+                else { return nil }
+                return member.baseType.trimmed
+            }.first ?? TypeSyntax(IdentifierTypeSyntax(name: owner.name.trimmed))
+        let analysis = try Self.analysis(of: semantic, owner: name)
+        guard
+            !semantic.attributes.contains(where: {
+                $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "Operations"
+            })
+        else {
+            throw MacroExpansionErrorMessage("@Interface composes its operation symbols; forward input capabilities on @Interface instead of attaching @Operations to its signature.")
+        }
+        let input = try Operation.Derivation.Input(node)
+        return Interface.Derivation.members(
+            of: analysis,
+            sendable: Type.Syntax.Conformance.contains("Sendable", in: owner),
+            inputAttributes: input.attributes,
+            inputConformances: input.conformances
+        )
+    }
+
+    private static func conformsToSemantic(_ owner: StructDeclSyntax) -> Bool {
+        owner.inheritanceClause?.inheritedTypes.contains { inherited in
+            let name =
+                inherited.type.as(MemberTypeSyntax.self)?.name.text
+                ?? inherited.type.as(IdentifierTypeSyntax.self)?.name.text
+            return name.map { ["Interface", "`Interface`", "Protocol", "`Protocol`"].contains($0) } ?? false
+        } ?? false
+    }
+
+    private static func semantic(of owner: StructDeclSyntax) -> ProtocolDeclSyntax? {
+        owner.memberBlock.members.lazy.compactMap {
+            $0.decl.as(ProtocolDeclSyntax.self)
+        }.first(where: Self.isSemantic)
+    }
+
+    private static func isSemantic(_ declaration: ProtocolDeclSyntax) -> Bool {
+        let spelling = declaration.name.text
+        let name =
+            spelling.first == "`" && spelling.last == "`"
+            ? String(spelling.dropFirst().dropLast())
+            : spelling
+        return name == "Interface" || name == "Protocol"
+    }
+
+    private static func analysis(
+        of declaration: ProtocolDeclSyntax,
+        owner: TypeSyntax
+    ) throws -> Interface.Analysis {
+        let signature = Interface.Analysis(declaration: declaration, owner: owner)
+        guard signature.diagnostics.isEmpty else {
+            throw MacroExpansionErrorMessage(
+                "@Interface cannot derive this finite signature: \(signature.diagnostics.joined(separator: "; "))."
+            )
+        }
+        return signature
+    }
+}
