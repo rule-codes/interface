@@ -21,11 +21,11 @@ let package = Package(
         .trait(name: "Dependencies", description: "Dependencies integration")
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/environment", branch: "main", traits: [.defaults, "Test"]),
         .package(url: "https://github.com/rule-codes/functor", branch: "main"),
         .package(url: "https://github.com/rule-codes/finite", branch: "main"),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
-        .package(url: "https://github.com/rule-codes/test", branch: "main", traits: ["Environment"]),
         .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Coproduct"]),
         .package(url: "https://github.com/rule-codes/operation", branch: "main"),
         .package(url: "https://github.com/rule-codes/coproduct", branch: "main"),
@@ -38,7 +38,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Interface Macro"),
                 .product(name: "Dependencies", package: "dependencies"),
-                .product(name: "Issue Reporting", package: "test"),
+                .product(name: "Issue Reporting", package: "environment"),
             ]
         ),
         .target(
@@ -95,7 +95,7 @@ let package = Package(
                 .target(name: "Interface Macro"),
                 .target(name: "Interface Macro Core"),
                 .target(name: "Interface Dependencies"),
-                .product(name: "Issue Reporting", package: "test"),
+                .product(name: "Issue Reporting", package: "environment"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
             ],
             resources: [.copy("Fixtures")]
