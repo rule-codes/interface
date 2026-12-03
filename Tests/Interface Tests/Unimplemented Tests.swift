@@ -1,13 +1,13 @@
 #if Dependencies
     import Interface
     import Interface_Dependencies
-    import Issue_Reporting
+    import Environment_Test
     import Synchronization
     import Testing
 
     @Test private func `every unimplemented fallback reports one issue naming the operation`() async {
         let reported = Mutex<[String]>([])
-        unsafe Test.Issue.Reporter.record = { issue in reported.withLock { $0.append(issue.description) } }
+        unsafe Test.Issue.record = { issue in reported.withLock { $0.append(issue.description) } }
         Interface.Unimplemented.value(output: Void.self, failure: Never.self, operation: "save")
         for await _ in Interface.Unimplemented.value(output: AsyncStream<Int>.self, failure: Never.self, operation: "values") {}
         var finished = false
@@ -16,7 +16,7 @@
             for try await _ in stream {}
             finished = true
         } catch {}
-        unsafe Test.Issue.Reporter.record = nil
+        unsafe Test.Issue.record = nil
         #expect(finished)
         #expect(
             reported.withLock { $0 } == [

@@ -37,7 +37,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Interface"),
                 .product(name: "Dependencies", package: "dependencies"),
-                .product(name: "Issue Reporting", package: "environment"),
+                .product(name: "Environment Test", package: "environment"),
             ]
         ),
         .macro(
@@ -74,7 +74,7 @@ let package = Package(
                 .target(name: "Interface"),
                 .target(name: "Interface Macro Plugin"),
                 .target(name: "Interface Dependencies"),
-                .product(name: "Issue Reporting", package: "environment"),
+                .product(name: "Environment Test", package: "environment"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
             ],
             resources: [.copy("Fixtures")]

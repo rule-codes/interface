@@ -1,6 +1,6 @@
 #if Dependencies
     public import Interface
-    import Issue_Reporting
+    import Environment_Test
 
     /// Fallbacks for an operation a test does not expect to be called. Every use reports an issue.
     /// Only output shapes with a lawful empty value have a fallback; domain values and typed errors
@@ -36,7 +36,7 @@
         }
 
         private static func report(_ operation: String) {
-            Test.Issue.Reporter.report(Test.Issue(kind: .unconditional("Unimplemented interface operation: \(operation)")))
+            Test.Issue(kind: .unconditional("Unimplemented interface operation: \(operation)")).report()
         }
     }
 #endif
