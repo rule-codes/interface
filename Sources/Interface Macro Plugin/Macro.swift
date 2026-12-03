@@ -1,3 +1,4 @@
+import Interface_Macro_Core
 import Operation_Macro_Core
 import SwiftSyntax
 import SwiftSyntaxBuilder
@@ -14,15 +15,11 @@ extension Macro {
         providingExtensionsOf type: some TypeSyntaxProtocol,
         conformingTo protocols: [TypeSyntax],
         in context: some MacroExpansionContext
-    ) throws(MacroExpansionErrorMessage) -> [ExtensionDeclSyntax] {
+    ) throws -> [ExtensionDeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
         let signature = try Self.analysis(of: semantic, owner: TypeSyntax(type))
-        let conformances = ["Interface::Interface.Structured"] + (signature.run == nil ? [] : ["Interface::Interface.Primary"])
-        do {
-            return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
-        } catch {
-            throw MacroExpansionErrorMessage(String(describing: error))
-        }
+        let conformances = ["Interface_Macro.Interface.Structured"] + (signature.run == nil ? [] : ["Interface_Macro.Interface.Primary"])
+        return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
     }
 
     public static func expansion(
@@ -30,7 +27,7 @@ extension Macro {
         providingMembersOf declaration: some DeclGroupSyntax,
         conformingTo _: [TypeSyntax],
         in context: some MacroExpansionContext
-    ) throws(MacroExpansionErrorMessage) -> [DeclSyntax] {
+    ) throws -> [DeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self) else { return [] }
         guard Self.conformsToSemantic(owner) else {
             throw MacroExpansionErrorMessage(
@@ -57,12 +54,7 @@ extension Macro {
         else {
             throw MacroExpansionErrorMessage("@Interface composes its operation symbols; forward input capabilities on @Interface instead of attaching @Operations to its signature.")
         }
-        let input: Operation.Derivation.Input
-        do {
-            input = try Operation.Derivation.Input(node)
-        } catch {
-            throw MacroExpansionErrorMessage(String(describing: error))
-        }
+        let input = try Operation.Derivation.Input(node)
         return Interface.Derivation.members(
             of: analysis,
             sendable: Type.Syntax.Conformance.contains("Sendable", in: owner),
@@ -98,7 +90,7 @@ extension Macro {
     private static func analysis(
         of declaration: ProtocolDeclSyntax,
         owner: TypeSyntax
-    ) throws(MacroExpansionErrorMessage) -> Interface.Analysis {
+    ) throws -> Interface.Analysis {
         let signature = Interface.Analysis(declaration: declaration, owner: owner)
         guard signature.diagnostics.isEmpty else {
             throw MacroExpansionErrorMessage(

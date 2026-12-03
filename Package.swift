@@ -13,8 +13,9 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Interface", targets: ["Interface"]),
         .library(name: "Interface Dependencies", targets: ["Interface Dependencies"]),
+        .library(name: "Interface Syntax", targets: ["Interface Syntax"]),
+        .library(name: "Interface Macro", targets: ["Interface Macro"]),
     ],
     traits: [
         .trait(name: "Dependencies", description: "Dependencies integration")
@@ -35,17 +36,37 @@ let package = Package(
         .target(
             name: "Interface Dependencies",
             dependencies: [
-                .target(name: "Interface"),
+                .target(name: "Interface Macro"),
                 .product(name: "Dependencies", package: "dependencies"),
                 .product(name: "Issue Reporting", package: "environment"),
+            ]
+        ),
+        .target(
+            name: "Interface Syntax",
+            dependencies: [
+                .product(name: "Type Algebra Syntax", package: "algebra"),
+                .product(name: "Operation Syntax", package: "operation"),
+                .product(name: "Product Syntax", package: "product"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+            ]
+        ),
+        .target(
+            name: "Interface Macro Core",
+            dependencies: [
+                .product(name: "Operation Macro Core", package: "operation"),
+                .product(name: "Type Algebra Syntax", package: "algebra"),
+                .target(name: "Interface Syntax"),
+                .product(name: "Operation Syntax", package: "operation"),
+                .product(name: "Product Syntax", package: "product"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ]
         ),
         .macro(
             name: "Interface Macro Plugin",
             dependencies: [
                 .product(name: "Operation Macro Core", package: "operation"),
-                .product(name: "Operation Syntax", package: "operation"),
-                .product(name: "Product Syntax", package: "product"),
+                .target(name: "Interface Macro Core"),
                 .product(name: "Type Algebra Syntax", package: "algebra"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
@@ -54,11 +75,11 @@ let package = Package(
             ]
         ),
         .target(
-            name: "Interface",
+            name: "Interface Macro",
             dependencies: [
-                .target(name: "Interface Macro Plugin"),
                 .product(name: "Finite Macro", package: "finite"),
                 .product(name: "Representable Macro", package: "functor"),
+                .target(name: "Interface Macro Plugin"),
                 .product(name: "Case Macro", package: "optic"),
                 .product(name: "Eliminator Macro", package: "coproduct"),
                 .product(name: "Fold Macro", package: "optic"),
@@ -69,10 +90,10 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Interface Tests",
+            name: "Interface Macro Tests",
             dependencies: [
-                .target(name: "Interface"),
-                .target(name: "Interface Macro Plugin"),
+                .target(name: "Interface Macro"),
+                .target(name: "Interface Macro Core"),
                 .target(name: "Interface Dependencies"),
                 .product(name: "Issue Reporting", package: "environment"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
