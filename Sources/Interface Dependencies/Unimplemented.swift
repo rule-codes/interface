@@ -1,12 +1,15 @@
 #if Dependencies
+    public import Interface_Macro
     import Issue_Reporting
 
     /// Fallbacks for an operation a test does not expect to be called. Every use reports an issue.
     /// Only output shapes with a lawful empty value have a fallback; domain values and typed errors
     /// are never invented, so any other operation needs an explicit test implementation.
-    public enum Unimplemented {}
+    extension Interface {
+        public enum Unimplemented {}
+    }
 
-    extension Unimplemented {
+    extension Interface.Unimplemented {
         public static func value<Failure: Swift.Error>(output: Void.Type, failure: Failure.Type, operation: String) throws(Failure) {
             report(operation)
         }
