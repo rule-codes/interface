@@ -14,6 +14,8 @@
             report(operation)
         }
 
+        // WHY: AsyncThrowingStream is constructible only with Failure == any Error
+        // swiftlint:disable no_any_protocol_existential
         public static func value<Element>(
             output: AsyncThrowingStream<Element, any Swift.Error>.Type,
             failure: Never.Type,
@@ -22,6 +24,7 @@
             report(operation)
             return AsyncThrowingStream { $0.finish() }
         }
+        // swiftlint:enable no_any_protocol_existential
 
         public static func value<Element>(
             output: AsyncStream<Element>.Type,

@@ -3,7 +3,7 @@ import Interface
 import Testing
 
 @Interface(inputConformances: ["Finite::Finite.Enumerable", "Swift.CaseIterable", "Swift.Hashable", "Swift.Sendable"], inputAttributes: "@Finite", "@Representable")
-struct FiniteAssessment: FiniteAssessment.Interface, Sendable {
+struct Assessment: Assessment.Interface, Sendable {
     protocol Interface {
         func `het bezit rechtspersoonlijkheid`(
             `betreft het de staat`: Bool?,
@@ -15,22 +15,22 @@ struct FiniteAssessment: FiniteAssessment.Interface, Sendable {
     }
 }
 
-@Test private func generatedInputsHaveExhaustiveFiniteEnumeration() {
-    typealias Input = FiniteAssessment.`het bezit rechtspersoonlijkheid`.Input
+@Test private func `generated inputs have exhaustive finite enumeration`() {
+    typealias Input = Assessment.`het bezit rechtspersoonlijkheid`.Input
     #expect(Input.count.rawValue == 243)
     #expect(Input.allCases.allSatisfy { $0.values.count == 5 })
     #expect(Set(Input.allCases.map(\.ordinal.rawValue)).count == 243)
     #expect(Input.allCases.allSatisfy { Input($0.ordinal)?.ordinal == $0.ordinal })
 }
 
-private typealias AssessmentInput = FiniteAssessment.`het bezit rechtspersoonlijkheid`.Input
+private typealias AssessmentInput = Assessment.`het bezit rechtspersoonlijkheid`.Input
 
 @Test(arguments: AssessmentInput.allCases)
-private func finiteInputsComposeWithInterfaceAndTesting(
-    input: FiniteAssessment.`het bezit rechtspersoonlijkheid`.Input
+private func `finite inputs compose with interface and testing`(
+    input: Assessment.`het bezit rechtspersoonlijkheid`.Input
 ) {
     #expect(
-        FiniteAssessment { $0.`betreft het de staat` }.`het bezit rechtspersoonlijkheid`(input)
+        Assessment { $0.`betreft het de staat` }.`het bezit rechtspersoonlijkheid`(input)
             == input.`betreft het de staat`
     )
 }
@@ -43,7 +43,7 @@ private enum FiniteOperations {
     }
 }
 
-@Test private func zeroAndUnaryInputsUseTheSameFiniteDerivation() {
+@Test private func `zero and unary inputs use the same finite derivation`() {
     #expect(FiniteOperations.Empty.Input.count.rawValue == 1)
     #expect(FiniteOperations.Evaluate.Input.count.rawValue == 3)
     #expect(Array(FiniteOperations.Evaluate.Input.allCases.map(\.flag)) == [nil, false, true])
@@ -54,7 +54,7 @@ private struct Texts: Texts.Interface {
     protocol Interface { func text(_ first: String, second: String) -> String }
 }
 
-@Test private func explicitlySelectedRepresentationUsesItsOwningDerivation() {
+@Test private func `explicitly selected representation uses its owning derivation`() {
     #expect(Array(Texts.Text.Input("first", second: "second").values) == ["first", "second"])
 }
 
@@ -62,6 +62,6 @@ private struct Texts: Texts.Interface {
 private struct Ordinary: Ordinary.Interface {
     protocol Interface { func reserved(values: String) -> String }
 }
-@Test private func ordinaryInputsDoNotReserveAnotherDerivationsNames() {
+@Test private func `ordinary inputs do not reserve another derivation's names`() {
     #expect(Ordinary.Reserved.Input(values: "kept").values == "kept")
 }

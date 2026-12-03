@@ -15,7 +15,7 @@ private enum NestedOwner {
     }
 }
 
-@Test func interfaceNestedOwnerPreservesParentWithSameNamedChild() {
+@Test func `interface nested owner preserves parent with same named child`() {
     let owner = NestedOwner.Node(child: NestedOwner.Node.Node { $0.value + 1 })
     #expect(owner.child(41) == 42)
 }

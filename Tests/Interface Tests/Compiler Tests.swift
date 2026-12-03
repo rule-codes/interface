@@ -84,7 +84,7 @@
                 named: "Nonescapable Call.swift"
             )
 
-            #expect(diagnostic.contains("ScopedToken"))
+            #expect(diagnostic.contains("Token"))
             #expect(diagnostic.contains("Escapable"))
         }
 

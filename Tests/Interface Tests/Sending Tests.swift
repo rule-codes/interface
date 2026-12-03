@@ -9,18 +9,18 @@ import Testing
 }
 @Interface private struct SendingUpdate: SendingUpdate.Interface {
     protocol Interface {
-        func callAsFunction(_ id: Int) async throws
+        func callAsFunction(_ id: Int) async throws(CancellationError)
         var complete: SendingComplete { get }
     }
 }
 @Interface private struct SendingComplete: SendingComplete.Interface {
-    protocol Interface { func callAsFunction(_ id: Int, _ completed: Bool) async throws }
+    protocol Interface { func callAsFunction(_ id: Int, _ completed: Bool) async throws(CancellationError) }
 }
 @Interface private struct SendingDelete: SendingDelete.Interface {
-    protocol Interface { func callAsFunction(_ id: Int) async throws }
+    protocol Interface { func callAsFunction(_ id: Int) async throws(CancellationError) }
 }
 
-@Test func childEmbeddingsArePropertiesAndPreserveTheCanonicalCall() async throws {
+@Test func `child embeddings are properties and preserve the canonical call`() async throws {
     var calls: [SendingDomain.Call] = []
     let sender = SendingDomain.Call.sending { calls.append($0) }
     let update = sender[keyPath: \.update]
@@ -39,7 +39,7 @@ import Testing
     #expect(completed && deleted)
 }
 
-@Test func primaryImplementationNeedsNoRunLabelEvenBesideOtherOperations() async throws {
+@Test func `primary implementation needs no run label even beside other operations`() async throws {
     var invoked = false
     let update = SendingUpdate({ invoked = $0.id == 3 }, complete: .init { _ in })
     try await update(3)
@@ -53,7 +53,7 @@ private enum NamedDomain {
     }
 }
 
-@Test private func rootNamedDomainPreservesItsInputType() async throws {
+@Test private func `root named domain preserves its input type`() async throws {
     var value = 0
     var calls: [NamedDomain.Root.Call] = []
     NamedDomain.Root.Call.sending { calls.append($0) }(7)
@@ -61,7 +61,7 @@ private enum NamedDomain {
     #expect(value == 7)
 }
 
-@Test func deletionProjectionComposesCaseExtractionWithInputForwarding() {
+@Test func `deletion projection composes case extraction with input forwarding`() {
     let deleting: (SendingDomain.Call) -> Int? = \.delete?.id
     let path: KeyPath<SendingDomain.Call, Int?> = \.delete?.id
     let deletion = SendingDomain.Call.delete(2)
@@ -71,7 +71,7 @@ private enum NamedDomain {
     #expect(deleting(.update.complete(3, true)) == nil)
 }
 
-@Test func nestedCaseProjectionPreservesOptionalChaining() {
+@Test func `nested case projection preserves optional chaining`() {
     let completed: (SendingDomain.Call) -> Bool? = \.update?.complete?.completed
     #expect(completed(.update.complete(1, true)) == true)
     #expect(completed(.update.complete(1, false)) == false)
@@ -83,7 +83,7 @@ private enum NamedDomain {
     protocol Interface { func callAsFunction(_ run: Int) }
 }
 
-@Test func inputForwardingAndCaseExtractionCanShareAName() {
+@Test func `input forwarding and case extraction can share a name`() {
     let call = ProjectionCollision.Call.run(7)
     let input: (ProjectionCollision.Call) -> Int = \.run
     let application: (ProjectionCollision.Call) -> ProjectionCollision.Run.Application? = \.run

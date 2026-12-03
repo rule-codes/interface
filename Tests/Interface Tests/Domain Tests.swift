@@ -86,7 +86,7 @@ struct Linear: Linear.`Protocol` {
 }
 
 @Interface
-struct LinearExample: LinearExample.`Protocol` {
+struct Consumer: Consumer.`Protocol` {
     protocol `Protocol` {
         associatedtype Linear: Interface_Tests::Linear.`Protocol`
 
@@ -95,7 +95,7 @@ struct LinearExample: LinearExample.`Protocol` {
 }
 
 @Interface
-struct LinearPair: LinearPair.`Protocol` {
+struct Pair: Pair.`Protocol` {
     struct Token: ~Copyable {
         let value: Int
     }
@@ -175,6 +175,7 @@ struct `Domain Tests` {
         switch result {
         case .right(let message):
             #expect(message == .init(value: "Hello, Blob!"))
+
         case .left:
             Issue.record("Never is uninhabited")
         }
@@ -199,6 +200,7 @@ struct `Domain Tests` {
         case .right(let application):
             let name: Greeting.Name = application.input.name
             #expect(name == Greeting.Name(value: "Blob"))
+
         case .left:
             Issue.record("Expected the greet prism to match")
         }
@@ -219,6 +221,7 @@ struct `Domain Tests` {
         switch consume matched {
         case .right(let application):
             #expect(application.input.token.value == 42)
+
         case .left:
             Issue.record("Expected the consuming call prism to match")
         }
@@ -230,26 +233,27 @@ struct `Domain Tests` {
         let eliminateChild = Linear.Call.Eliminator<Int>(
             consume: { $0.input.token.value }
         )
-        let eliminateRoot = LinearExample.Call.Eliminator<Int>(
+        let eliminateRoot = Consumer.Call.Eliminator<Int>(
             linear: { try await eliminateChild($0) }
         )
-        let call = LinearExample.Call.linear(
+        let call = Consumer.Call.linear(
             .consume(.init(value: 44))
         )
 
         #expect(try await eliminateRoot(call) == 44)
 
-        let matched = LinearExample.Call.prisms.linear.match(
+        let matched = Consumer.Call.prisms.linear.match(
             .linear(.consume(.init(value: 45)))
         )
         switch consume matched {
         case .right(let child):
             #expect(try await eliminateChild(child) == 45)
+
         case .left:
             Issue.record("Expected the composed call prism to match")
         }
         requireEscapable(
-            LinearExample.Call.linear(.consume(.init(value: 46)))
+            Consumer.Call.linear(.consume(.init(value: 46)))
         )
     }
 
@@ -269,9 +273,9 @@ struct `Domain Tests` {
         #expect(second)
         #expect(total == 82)
 
-        let composed = LinearExample.Call.linear(.consume(.init(value: 2)))
+        let composed = Consumer.Call.linear(.consume(.init(value: 2)))
         var seen = 0
-        let composedVisited = LinearExample.Call.folds.linear(composed) { child in
+        let composedVisited = Consumer.Call.folds.linear(composed) { child in
             _ = Linear.Call.folds.consume(child) { seen = $0.input.token.value }
         }
         #expect(composedVisited)
@@ -288,19 +292,19 @@ struct `Domain Tests` {
         #expect(name == .init(value: "Blob"))
         #expect(Greeting.Call.cases.greet.matches(embedded))
 
-        let linear = LinearExample.Call.linear(.consume(.init(value: 2)))
-        let composed = LinearExample.Call.cases.linear.matches(linear)
+        let linear = Consumer.Call.linear(.consume(.init(value: 2)))
+        let composed = Consumer.Call.cases.linear.matches(linear)
         #expect(composed)
     }
 
     @Test
     func `call carries a noncopyable tuple input`() async throws {
-        let eliminate = LinearPair.Call.Eliminator<Int>(
+        let eliminate = Pair.Call.Eliminator<Int>(
             combine: { _ in 42 }
         )
-        let call = LinearPair.Call.combine(
-            LinearPair.Token(value: 20),
-            with: LinearPair.Token(value: 22)
+        let call = Pair.Call.combine(
+            Pair.Token(value: 20),
+            with: Pair.Token(value: 22)
         )
 
         #expect(try await eliminate(call) == 42)
@@ -413,6 +417,6 @@ extension Counter.Increment.Input: Hashable, Sendable {}
 extension Nested.Transform.Input: Hashable, Sendable {}
 extension Numerals.Digit.Input: Hashable, Sendable {}
 extension Linear.Consume.Input: Sendable {}
-extension LinearPair.Combine.Input: Sendable {}
+extension Pair.Combine.Input: Sendable {}
 extension Observation.Inspect.Input: Hashable, Sendable {}
 extension Owned.Consume.Input: Sendable {}

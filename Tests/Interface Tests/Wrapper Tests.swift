@@ -15,6 +15,8 @@ enum Store {
     struct Items: Items.`Protocol` {
         protocol `Protocol` {
             func add(_ item: Store.Item) throws(Store.Failure) -> Int
+            // swift-linter:disable:next untyped throws
+            // REASON: the macro must accept an operation declared with untyped throws
             func remove(_ item: Store.Item, replacement: Store.Item) throws
             func count() async -> Int
         }

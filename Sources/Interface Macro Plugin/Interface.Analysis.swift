@@ -5,14 +5,6 @@ import Type_Algebra_Syntax
 
 extension Interface {
     struct Analysis {
-        typealias Symbol = Operation.Analysis.Symbol
-
-        struct Child {
-            let declaration: VariableDeclSyntax
-            let name: TokenSyntax
-            let domain: TypeSyntax
-        }
-
         let declaration: ProtocolDeclSyntax
         let owner: TypeSyntax
         let product: Product.Analysis
@@ -66,26 +58,24 @@ extension Interface {
     }
 }
 
-extension Interface.Analysis.Child {
-    var call: TypeSyntax {
-        TypeSyntax(MemberTypeSyntax(baseType: domain, name: .identifier("Call")))
-    }
-}
-
 extension Interface.Analysis {
     var algebra: Type.Interface {
-        get throws {
-            try Type.Interface(
-                signature: operations.algebra,
-                children: Type.Record(children.map { .init($0.name.text, Type.Syntax.Expression($0.domain, parameters: []).algebra) })
-            )
+        get throws(Type.Failure) {
+            do {
+                return try Type.Interface(
+                    signature: operations.algebra,
+                    children: Type.Record(children.map { .init($0.name.text, Type.Syntax.Expression($0.domain, parameters: []).algebra) })
+                )
+            } catch {
+                throw Type.Failure(String(describing: error))
+            }
         }
     }
 
-    var symbols: [Symbol] { operations.symbols }
+    var symbols: [Operation.Analysis.Symbol] { operations.symbols }
 
     /// The unlabelled primary operation, when there is one: the interface is then this operation's symbol.
-    var run: Symbol? { symbols.first { $0.isPrimary && $0.variant == nil } }
+    var run: Operation.Analysis.Symbol? { symbols.first { $0.isPrimary && $0.variant == nil } }
 
     static let derived = [
         "Structure", "Primary", "Request",

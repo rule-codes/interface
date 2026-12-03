@@ -14,11 +14,15 @@ extension Macro {
         providingExtensionsOf type: some TypeSyntaxProtocol,
         conformingTo protocols: [TypeSyntax],
         in context: some MacroExpansionContext
-    ) throws -> [ExtensionDeclSyntax] {
+    ) throws(MacroExpansionErrorMessage) -> [ExtensionDeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
         let signature = try Self.analysis(of: semantic, owner: TypeSyntax(type))
         let conformances = ["Interface::Interface.Structured"] + (signature.run == nil ? [] : ["Interface::Interface.Primary"])
-        return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
+        do {
+            return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
+        } catch {
+            throw MacroExpansionErrorMessage(String(describing: error))
+        }
     }
 
     public static func expansion(
@@ -26,7 +30,7 @@ extension Macro {
         providingMembersOf declaration: some DeclGroupSyntax,
         conformingTo _: [TypeSyntax],
         in context: some MacroExpansionContext
-    ) throws -> [DeclSyntax] {
+    ) throws(MacroExpansionErrorMessage) -> [DeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self) else { return [] }
         guard Self.conformsToSemantic(owner) else {
             throw MacroExpansionErrorMessage(
@@ -53,7 +57,12 @@ extension Macro {
         else {
             throw MacroExpansionErrorMessage("@Interface composes its operation symbols; forward input capabilities on @Interface instead of attaching @Operations to its signature.")
         }
-        let input = try Operation.Derivation.Input(node)
+        let input: Operation.Derivation.Input
+        do {
+            input = try Operation.Derivation.Input(node)
+        } catch {
+            throw MacroExpansionErrorMessage(String(describing: error))
+        }
         return Interface.Derivation.members(
             of: analysis,
             sendable: Type.Syntax.Conformance.contains("Sendable", in: owner),
@@ -89,7 +98,7 @@ extension Macro {
     private static func analysis(
         of declaration: ProtocolDeclSyntax,
         owner: TypeSyntax
-    ) throws -> Interface.Analysis {
+    ) throws(MacroExpansionErrorMessage) -> Interface.Analysis {
         let signature = Interface.Analysis(declaration: declaration, owner: owner)
         guard signature.diagnostics.isEmpty else {
             throw MacroExpansionErrorMessage(

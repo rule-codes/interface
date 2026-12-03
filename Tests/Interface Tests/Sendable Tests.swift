@@ -3,10 +3,10 @@ import Testing
 
 @Interface
 private struct SendingDomain: SendingDomain.Interface, Sendable {
-    protocol Interface { func callAsFunction(_ value: Int) async throws -> Int }
+    protocol Interface { func callAsFunction(_ value: Int) async throws(CancellationError) -> Int }
 }
 
-@Test private func checkedSendingInterfaceRunsInAnotherTask() async throws {
+@Test private func `checked sending interface runs in another task`() async throws {
     let domain = SendingDomain { $0.value + 1 }
     let task = Task.detached { try await domain(41) }
     #expect(try await task.value == 42)
@@ -19,7 +19,7 @@ private struct Factory: Factory.Interface {
     protocol Interface { func callAsFunction() -> Int }
 }
 
-@Test private func factoryTypeNameDoesNotShadowTheDomain() {
+@Test private func `factory type name does not shadow the domain`() {
     #expect(Factory { _ in 42 }() == 42)
 }
 
@@ -29,7 +29,7 @@ private struct Producer: Producer.Interface, Sendable {
     protocol Interface { func callAsFunction() -> Token }
 }
 
-@Test private func checkedSendingDoesNotRequireCopyableResults() {
+@Test private func `checked sending does not require copyable results`() {
     let domain = Producer { _ in Producer.Token(value: 42) }
     let token = domain()
     #expect(token.value == 42)

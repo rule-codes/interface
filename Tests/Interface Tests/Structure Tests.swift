@@ -9,20 +9,19 @@ import Testing
     protocol Interface { var differentlyNamed: StructureLeaf { get } }
 }
 
-@Test func interfaceCoordinatesPreserveLabelsAndProjectTheOriginalImplementation() {
+@Test func `interface coordinates preserve labels and project the original implementation`() {
     let domain = StructureOwner(differentlyNamed: StructureLeaf { $0.value + 1 })
     let child: StructureLeaf = domain[keyPath: StructureOwner.Structure.differentlyNamed.path]
     #expect(child(41) == 42)
 }
 
-private func invokePrimary<Domain: Interface.Primary>(
-    _ domain: Domain,
-    _ input: consuming Domain.Primary.Input
-) async throws -> Domain.Primary.Output {
+// swift-linter:disable:next untyped throws
+// REASON: Operation.Operable.run, which this generic helper calls, is declared async throws
+private func invokePrimary<Domain: Interface.Primary>(_ domain: Domain, _ input: consuming Domain.Primary.Input) async throws -> Domain.Primary.Output {
     try await Domain.Primary.run(domain, input)
 }
 
-@Test func primaryCoordinateUsesTheOriginalOperationAndImplementation() async throws {
+@Test func `primary coordinate uses the original operation and implementation`() async throws {
     let domain = StructureLeaf { $0.value + 1 }
     let value = try await invokePrimary(domain, .init(41))
     #expect(value == 42)
