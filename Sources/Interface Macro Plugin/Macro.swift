@@ -1,4 +1,3 @@
-import Interface_Macro_Core
 import Operation_Macro_Core
 import SwiftSyntax
 import SwiftSyntaxBuilder
@@ -18,7 +17,7 @@ extension Macro {
     ) throws -> [ExtensionDeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
         let signature = try Self.analysis(of: semantic, owner: TypeSyntax(type))
-        let conformances = ["Interface_Macro.Interface.Structured"] + (signature.run == nil ? [] : ["Interface_Macro.Interface.Primary"])
+        let conformances = ["Interface::Interface.Structured"] + (signature.run == nil ? [] : ["Interface::Interface.Primary"])
         return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
     }
 
