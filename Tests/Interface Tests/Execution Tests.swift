@@ -10,11 +10,11 @@ import Testing
 
 @Test private func `typed execution and coproduct elimination agree with direct invocation`() async throws {
     let domain = Answers(truth: { $0.value }, text: { $0.value.uppercased() })
-    let truth = try await Answers.Truth.Application(.init(false)).run(on: domain)
+    let truth = await Answers.Truth.Application(.init(false)).run(on: domain)
     #expect(truth == domain.truth(false))
     let eliminate = Answers.Call.Eliminator<String>(
-        truth: { String(describing: try await $0.run(on: domain)) },
-        text: { try await $0.run(on: domain) }
+        truth: { String(describing: await $0.run(on: domain)) },
+        text: { await $0.run(on: domain) }
     )
     let text = try await eliminate(.text("answer"))
     #expect(text == "ANSWER")
@@ -26,7 +26,7 @@ import Testing
 }
 @Test private func `typed execution retains noncopyable results`() async throws {
     let owner = Resource(token: { .init(value: $0.value) })
-    let answer = try await Resource.Token.Application(.init(42)).run(on: owner)
+    let answer = await Resource.Token.Application(.init(42)).run(on: owner)
     #expect(answer.value == 42)
 }
 

@@ -1,9 +1,8 @@
-import Operation_Macro_Core
 import Operation_Syntax
 import Product_Syntax
 import SwiftSyntax
 import SwiftSyntaxBuilder
-import Type_Algebra_Syntax
+import Algebra_Shape_Macro_Support
 
 extension Interface {
     enum Derivation {}
@@ -18,21 +17,21 @@ extension Interface.Derivation {
         }
     }
 
-    private static func derive(_ signature: Interface.Analysis, sendable: Bool, inputAttributes: [AttributeSyntax], inputConformances: [String]) throws(Type.Failure) -> [DeclSyntax] {
+    private static func derive(_ signature: Interface.Analysis, sendable: Bool, inputAttributes: [AttributeSyntax], inputConformances: [String]) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let algebra = try signature.algebra
-        let implementation: Type.Record
-        let requests: Type.Record
+        let implementation: Algebra.Shape.Record
+        let requests: Algebra.Shape.Record
         do {
             implementation = try algebra.implementation
-            requests = try algebra.requestRecord(
-                children: Type.Record(
+            requests = try algebra.record(
+                requesting: Algebra.Shape.Record(
                     signature.children.map {
                         .init($0.name.text, .atom(.init($0.call.trimmedDescription, scope: ["Swift"])))
                     }
                 )
             )
         } catch {
-            throw Type.Failure(String(describing: error))
+            throw Algebra.Shape.Failure(String(describing: error))
         }
 
         let access = signature.product.access.map { "\($0.name.text) " } ?? ""
@@ -63,15 +62,15 @@ extension Interface.Derivation {
                 DeclSyntax(
                     stringLiteral: """
                         \(access)typealias Call = \(owner).Call
-                        \(access)static func call(_ input: consuming Input) -> Call { .\(symbol.caseName)(input) }
+                        \(access)static func call(_ input: consuming Input) -> Call { .\(symbol.case)(input) }
                         \(access)static func input(from call: consuming Call) -> Input? {
                             switch consume call {
-                            case let .\(symbol.caseName)(application): return application.consume()
+                            case let .\(symbol.case)(application): return application.consume()
                             \(signature.symbols.count == 1 && signature.children.isEmpty ? "" : "default: return nil")
                             }
                         }
                         \(access)static func run(_ owner: \(owner), _ input: consuming Input)\(symbol.effects) -> Output {
-                            \(symbol.signature.returnsVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.caseName)(input)
+                            \(symbol.signature.isVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.case)(input)
                         }
                         """
                 )
@@ -124,17 +123,17 @@ extension Interface.Derivation {
 
     private static func model(
         of signature: Interface.Analysis,
-        implementation: Type.Record,
+        implementation: Algebra.Shape.Record,
         owner: String,
         access: String,
         sendable: Bool
-    ) throws(Type.Failure) -> Model {
+    ) throws(Algebra.Shape.Failure) -> Model {
         let requirements = try implementation.fields.map { coordinate throws(Type.Failure) -> String in
-            if let symbol = signature.symbols.first(where: { $0.caseName == coordinate.name }) {
-                return "func \(coordinate.name)(_ input: \(symbol.inputParameter(owner: owner)))\(symbol.effects) -> \(symbol.output.trimmedDescription)"
+            if let symbol = signature.symbols.first(where: { $0.case == coordinate.name }) {
+                return "func \(coordinate.name)(_ input: \(symbol.parameter(owner: owner)))\(symbol.effects) -> \(symbol.output.trimmedDescription)"
             }
             guard let child = signature.children.first(where: { $0.name.text == coordinate.name }) else {
-                throw Type.Failure("missing Swift representation for interface coordinate")
+                throw Algebra.Shape.Failure("missing Swift representation for interface coordinate")
             }
             return "var \(coordinate.name): \(child.domain.trimmedDescription) { get }"
         }
@@ -144,7 +143,7 @@ extension Interface.Derivation {
             }
             """
         let declaration = DeclSyntax(stringLiteral: source)
-        let analysis = Product.Analysis(declaration.cast(ProtocolDeclSyntax.self))
+        let analysis = Algebra.Shape.Syntax.Requirements(declaration.cast(ProtocolDeclSyntax.self))
         return Model(declaration: DeclSyntax(stringLiteral: "@Product\n\(source)"), analysis: analysis)
     }
 
@@ -154,17 +153,17 @@ extension Interface.Derivation {
         owner: String,
         access: String,
         sendable: Bool
-    ) throws(Type.Failure) -> [DeclSyntax] {
+    ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let parameters: String
         let construction: String
         do {
             let record = try model.analysis.storage()
             parameters = try model.analysis.storage(
-                unlabelled: Set(signature.run.map { [$0.caseName] } ?? [])
+                unlabelled: Set(signature.run.map { [$0.case] } ?? [])
             ).parameters
             construction = try record.constructing("Product", from: .product(record.fields.map { .value($0.binding) }))
         } catch {
-            throw Type.Failure(String(describing: error))
+            throw Algebra.Shape.Failure(String(describing: error))
         }
         let stored: [String] = [
             "\(access)var product: Product",
@@ -184,7 +183,7 @@ extension Interface.Derivation {
         }
 
         let calls = signature.symbols.flatMap { symbol -> [String] in
-            let input = symbol.inputPath(owner: owner)
+            let input = symbol.input(owner: owner)
             let name = symbol.isPrimary ? "callAsFunction" : symbol.signature.name.text
             let output = symbol.output.trimmedDescription
             let direct = "\(symbol.prefix)\(owner).\(symbol.name).run(self, \(input)(\(symbol.construction)))"
@@ -192,12 +191,12 @@ extension Interface.Derivation {
             return [
                 """
                 \(access)func \(name)\(symbol.signature.declaration.signature.trimmedDescription) {
-                    \(symbol.signature.returnsVoid ? direct : "return \(direct)")
+                    \(symbol.signature.isVoid ? direct : "return \(direct)")
                 }
                 """,
                 """
-                \(access)func \(name)(_ input: \(symbol.inputParameter(owner: owner)))\(symbol.effects) -> \(output) {
-                    \(symbol.signature.returnsVoid ? forwarding : "return \(forwarding)")
+                \(access)func \(name)(_ input: \(symbol.parameter(owner: owner)))\(symbol.effects) -> \(output) {
+                    \(symbol.signature.isVoid ? forwarding : "return \(forwarding)")
                 }
                 """,
             ]
@@ -220,7 +219,7 @@ extension Interface.Derivation {
 
     private static func call(
         of signature: Interface.Analysis,
-        requests: Type.Record,
+        requests: Algebra.Shape.Record,
         access: String
     ) -> [DeclSyntax] {
         let owner = signature.owner.trimmedDescription
@@ -237,28 +236,28 @@ extension Interface.Derivation {
             ? "Swift.Hashable, Swift.Sendable, Operation::Operation.Coproduct, Operation::Operation.Sending"
             : "~Copyable, Operation::Operation.Coproduct, Operation::Operation.Sending"
         let constraints =
-            leaves.map { "\($0.parameter): Operation::Operation.Applying<\($0.symbol.inputPath(owner: owner))>" }
+            leaves.map { "\($0.parameter): Operation::Operation.Applying<\($0.symbol.input(owner: owner))>" }
             + childParameters.flatMap { ["\($0.parameter): Operation::Operation.Coproduct", "\($0.parameter).Owner == \($0.child.domain.trimmedDescription)"] }
         let requirements = constraints.isEmpty ? "" : "\nwhere " + constraints.joined(separator: ", ")
         let capabilities = parameters.isEmpty ? "" : "@_Structural\n"
         let cases = zip(requests.fields, parameters).map { "case \($0.name)(\($1))" }
         let constructors = leaves.map { leaf in
             let symbol = leaf.symbol
-            let used = Set(symbol.inputs.map { $0.parameter.localName.text })
+            let used = Set(symbol.inputs.map { $0.parameter.name.text })
             var inputName = "_input"
             while used.contains(inputName) || used.contains("`" + inputName + "`") { inputName = "_" + inputName }
             var applicationName = "_application"
             while used.contains(applicationName) || used.contains("`" + applicationName + "`") { applicationName = "_" + applicationName }
             return """
-                \(access)static func \(symbol.caseName)\(symbol.signature.declaration.signature.parameterClause.trimmedDescription) -> Self {
-                    let \(inputName): \(symbol.inputPath(owner: owner)) = \(symbol.inputPath(owner: owner))(\(symbol.construction))
+                \(access)static func \(symbol.case)\(symbol.signature.declaration.signature.parameterClause.trimmedDescription) -> Self {
+                    let \(inputName): \(symbol.input(owner: owner)) = \(symbol.input(owner: owner))(\(symbol.construction))
                     let \(applicationName): \(leaf.parameter) = \(leaf.parameter)(\(inputName))
-                    return Self.\(symbol.caseName)(\(applicationName))
+                    return Self.\(symbol.case)(\(applicationName))
                 }
 
-                \(access)static func \(symbol.caseName)(_ input: \(symbol.inputParameter(owner: owner))) -> Self {
+                \(access)static func \(symbol.case)(_ input: \(symbol.parameter(owner: owner))) -> Self {
                     let application: \(leaf.parameter) = \(leaf.parameter)(input)
-                    return Self.\(symbol.caseName)(application)
+                    return Self.\(symbol.case)(application)
                 }
                 """
         }
@@ -278,10 +277,10 @@ extension Interface.Derivation {
         let forwarding =
             leaves.count == 1 && !leaves[0].symbol.transfers && signature.children.isEmpty
             ? """
-            \(access)subscript<Member>(dynamicMember keyPath: Swift.KeyPath<\(leaves[0].symbol.inputPath(owner: owner)), Member>) -> Member
+            \(access)subscript<Member>(dynamicMember keyPath: Swift.KeyPath<\(leaves[0].symbol.input(owner: owner)), Member>) -> Member
             where \(leaves[0].parameter): Copyable {
                 switch self {
-                case let .\(leaves[0].symbol.caseName)(application):
+                case let .\(leaves[0].symbol.case)(application):
                     application.consume()[keyPath: keyPath]
                 }
             }
@@ -290,8 +289,8 @@ extension Interface.Derivation {
         let arms =
             leaves.map { leaf -> String in
                 """
-                \(leaf.symbol.caseName): { (application: consuming \(leaf.parameter)) async throws -> Void in
-                    \(leaf.symbol.signature.returnsVoid ? "" : "_ = ")\(leaf.symbol.prefix)\(owner).\(leaf.symbol.name).run(owner, application.consume())
+                \(leaf.symbol.case): { (application: consuming \(leaf.parameter)) async throws -> Void in
+                    \(leaf.symbol.signature.isVoid ? "" : "_ = ")\(leaf.symbol.prefix)\(owner).\(leaf.symbol.name).run(owner, application.consume())
                 }
                 """
             }
@@ -308,19 +307,19 @@ extension Interface.Derivation {
             let calls = [
                 """
                 \(access)func callAsFunction\(symbol.signature.declaration.signature.parameterClause.trimmedDescription) -> \(embeddingResult) {
-                    embed(.\(symbol.caseName)(\(symbol.inputPath(owner: owner))(\(symbol.construction))))
+                    embed(.\(symbol.case)(\(symbol.input(owner: owner))(\(symbol.construction))))
                 }
                 """,
                 """
-                \(access)func callAsFunction(_ input: \(symbol.inputParameter(owner: owner))) -> \(embeddingResult) {
-                    embed(.\(symbol.caseName)(input))
+                \(access)func callAsFunction(_ input: \(symbol.parameter(owner: owner))) -> \(embeddingResult) {
+                    embed(.\(symbol.case)(input))
                 }
                 """,
             ]
             if symbol.isPrimary { return calls }
             return [
                 """
-                \(access)var \(symbol.caseName): \(symbol.name) { .init(embed: embed) }
+                \(access)var \(symbol.case): \(symbol.name) { .init(embed: embed) }
 
                 \(access)struct \(symbol.name) {
                     \(access)let embed: (consuming \(source)) -> \(embeddingResult)

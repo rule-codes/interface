@@ -1,8 +1,8 @@
-import Operation_Macro_Core
+import Operation_Syntax
 import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
-import Type_Algebra_Syntax
+import Algebra_Shape_Macro_Support
 
 public struct Macro: MemberMacro, ExtensionMacro {
 }
@@ -65,7 +65,7 @@ extension Macro {
         }
         return Interface.Derivation.members(
             of: analysis,
-            sendable: Type.Syntax.Conformance.contains("Sendable", in: owner),
+            sendable: Algebra.Shape.Syntax.Conformance.contains("Sendable", in: owner),
             inputAttributes: input.attributes,
             inputConformances: input.conformances
         )

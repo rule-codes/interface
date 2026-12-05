@@ -1,13 +1,13 @@
 import Operation_Syntax
 import Product_Syntax
 import SwiftSyntax
-import Type_Algebra_Syntax
+import Algebra_Shape_Macro_Support
 
 extension Interface {
     struct Analysis {
         let declaration: ProtocolDeclSyntax
         let owner: TypeSyntax
-        let product: Product.Analysis
+        let product: Algebra.Shape.Syntax.Requirements
         let operations: Operation.Analysis
         let children: [Child]
         let diagnostics: [String]
@@ -18,7 +18,7 @@ extension Interface {
         ) {
             self.declaration = declaration
             self.owner = owner
-            let product = Product.Analysis(declaration)
+            let product = Algebra.Shape.Syntax.Requirements(declaration)
             self.product = product
             operations = Operation.Analysis(declaration: declaration, owner: owner, shadowed: Set(Self.derived))
 
@@ -59,15 +59,15 @@ extension Interface {
 }
 
 extension Interface.Analysis {
-    var algebra: Type.Interface {
+    var algebra: Algebra.Shape.Interface {
         get throws(Type.Failure) {
             do {
-                return try Type.Interface(
+                return try Algebra.Shape.Interface(
                     signature: operations.algebra,
-                    children: Type.Record(children.map { .init($0.name.text, Type.Syntax.Expression($0.domain, parameters: []).algebra) })
+                    children: Algebra.Shape.Record(children.map { .init($0.name.text, Algebra.Shape.Syntax.Expression($0.domain, parameters: []).algebra) })
                 )
             } catch {
-                throw Type.Failure(String(describing: error))
+                throw Algebra.Shape.Failure(String(describing: error))
             }
         }
     }
@@ -93,7 +93,7 @@ extension Interface.Analysis {
     ]
 
     fileprivate static func domain(
-        of associated: Product.Analysis.AssociatedType
+        of associated: Algebra.Shape.Syntax.Requirements.Associated
     ) -> TypeSyntax? {
         guard
             associated.declaration.inheritanceClause?.inheritedTypes.count == 1,

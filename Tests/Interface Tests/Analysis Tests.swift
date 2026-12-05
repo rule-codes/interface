@@ -1,4 +1,5 @@
 import Operation_Syntax
+import Algebra_Shape_Macro_Support
 import Product_Syntax
 import SwiftParser
 import SwiftSyntax
@@ -37,7 +38,7 @@ func `an interface reads its operations as symbols and its getters as children`(
     #expect(combine.inputs.map(\.type.trimmedDescription) == ["Domain.Input", "Domain.Output"])
     #expect(combine.construction == "copy input, with: output")
     #expect(combine.transfers)
-    #expect(combine.inputParameter(owner: "Domain") == "consuming Domain.Combine.Input")
+    #expect(combine.parameter(owner: "Domain") == "consuming Domain.Combine.Input")
     #expect(signature.children.map(\.name.text) == ["greeting"])
     #expect(signature.children.map(\.domain.trimmedDescription) == ["Greeting"])
 }
