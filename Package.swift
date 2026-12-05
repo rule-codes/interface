@@ -20,7 +20,7 @@ let package = Package(
         .trait(name: "Dependencies", description: "Dependencies integration")
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/diagnostic", branch: "main"),
+        .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main", traits: [.defaults, "Test"]),
         .package(url: "https://github.com/rule-codes/functor", branch: "main"),
         .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: [.defaults, "Syntax"]),
@@ -76,7 +76,7 @@ let package = Package(
                 .target(name: "Interface Dependencies"),
                 .product(name: "Environment Test", package: "environment"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
-                .product(name: "Diagnostic Test Support", package: "diagnostic"),
+                .product(name: "Compiler Test Support", package: "compiler"),
             ],
             resources: [.copy("Fixtures")]
         ),
