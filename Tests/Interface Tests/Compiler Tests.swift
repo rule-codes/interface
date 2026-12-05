@@ -1,4 +1,5 @@
 #if os(macOS)
+    import Diagnostic_Test_Support
     import Foundation
     import Testing
 
@@ -103,22 +104,19 @@
         }
 
         private func typecheckFailure(named name: String) throws -> String {
-            var products = Bundle.module.bundleURL
-            while !FileManager.default.fileExists(
-                atPath: products.appendingPathComponent("Interface.swiftmodule").path
-            ) {
-                let parent = products.deletingLastPathComponent()
-                products = try #require(parent != products ? parent : nil)
-            }
-            let fixture = Bundle.module.resourceURL!
+            let products = try Compiler.Products(holding: "Interface", above: Bundle.module)
+            let fixture = try #require(Bundle.module.resourceURL)
                 .appendingPathComponent("Fixtures")
                 .appendingPathComponent(name)
-            let process = Process()
-            let standardError = Pipe()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-            process.arguments =
+            let plugins = try products.plugins([
+                "Interface Macro Plugin",
+                "Product Macro Plugin",
+                "Operation Macro Plugin",
+                "Optic Macro Plugin",
+                "Eliminator Macro Plugin",
+            ])
+            let run = try Compiler.run(
                 [
-                    "swiftc",
                     "-enable-upcoming-feature", "MemberImportVisibility",
                     "-warnings-as-errors",
                     "-typecheck",
@@ -126,38 +124,12 @@
                     "-enable-experimental-feature", "Lifetimes",
                     "-enable-experimental-feature", "MoveOnlyTuples",
                     "-module-name", "Proof",
-                    "-I", products.path,
-                    "-I", products.appendingPathComponent("Modules").path,
-                    "-F", products.appendingPathComponent("PackageFrameworks").path,
-                ]
-                + [
-                    "Interface Macro Plugin#Interface_Macro_Plugin",
-                    "Product Macro Plugin#Product_Macro_Plugin",
-                    "Structural Macro Plugin#Structural_Macro_Plugin",
-                    "Operation Macro Plugin#Operation_Macro_Plugin",
-                    "Prism Macro Plugin#Prism_Macro_Plugin",
-                    "Fold Macro Plugin#Fold_Macro_Plugin",
-                    "Case Macro Plugin#Case_Macro_Plugin",
-                    "Eliminator Macro Plugin#Eliminator_Macro_Plugin",
-                ].flatMap { plugin in
-                    [
-                        "-Xfrontend", "-load-plugin-executable",
-                        "-Xfrontend", products.appendingPathComponent(plugin).path,
-                    ]
-                } + [
-                    fixture.path
-                ]
-            process.standardError = standardError
-            try process.run()
-            process.waitUntilExit()
-            let diagnostic = String(
-                decoding: standardError.fileHandleForReading.readDataToEndOfFile(),
-                as: UTF8.self
+                ] + products.search + plugins + [fixture.path]
             )
 
-            #expect(process.terminationStatus != 0, "Fixture unexpectedly typechecked")
-            #expect(!diagnostic.contains("no such module"), "Compiler fixture could not load its modules")
-            return diagnostic
+            #expect(run.rejected, "Fixture unexpectedly typechecked")
+            #expect(run.resolved, "Compiler fixture could not load its modules")
+            return run.output
         }
     }
 #endif
