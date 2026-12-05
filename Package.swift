@@ -57,7 +57,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Interface Macro Plugin"),
                 .product(name: "Finite Macro", package: "finite"),
-                .product(name: "Representable Macro", package: "functor"),
+                .product(name: "Functor Representable Macro", package: "functor"),
                 .product(name: "Optic Case Macro", package: "optic"),
                 .product(name: "Coproduct Eliminator", package: "coproduct"),
                 .product(name: "Optic Fold Macro", package: "optic"),
