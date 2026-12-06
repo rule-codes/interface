@@ -60,7 +60,7 @@ extension Interface {
 
 extension Interface.Analysis {
     var algebra: Algebra.Shape.Interface {
-        get throws(Type.Failure) {
+        get throws(Algebra.Shape.Failure) {
             do {
                 return try Algebra.Shape.Interface(
                     signature: operations.algebra,

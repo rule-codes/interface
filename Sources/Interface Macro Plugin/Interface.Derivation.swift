@@ -10,7 +10,7 @@ extension Interface {
 
 extension Interface.Derivation {
     static func members(of signature: Interface.Analysis, sendable: Bool = false, inputAttributes: [AttributeSyntax] = [], inputConformances: [String] = []) -> [DeclSyntax] {
-        do throws(Type.Failure) {
+        do throws(Algebra.Shape.Failure) {
             return try derive(signature, sendable: sendable, inputAttributes: inputAttributes, inputConformances: inputConformances)
         } catch {
             return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: String(describing: error))))")]
@@ -128,7 +128,7 @@ extension Interface.Derivation {
         access: String,
         sendable: Bool
     ) throws(Algebra.Shape.Failure) -> Model {
-        let requirements = try implementation.fields.map { coordinate throws(Type.Failure) -> String in
+        let requirements = try implementation.fields.map { coordinate throws(Algebra.Shape.Failure) -> String in
             if let symbol = signature.symbols.first(where: { $0.case == coordinate.name }) {
                 return "func \(coordinate.name)(_ input: \(symbol.parameter(owner: owner)))\(symbol.effects) -> \(symbol.output.trimmedDescription)"
             }
