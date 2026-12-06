@@ -1,8 +1,8 @@
+import Algebra_Shape_Macro_Support
 import Operation_Syntax
 import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
-import Algebra_Shape_Macro_Support
 
 public struct Macro: MemberMacro, ExtensionMacro {
 }

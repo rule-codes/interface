@@ -1,9 +1,10 @@
-import Operation_Syntax
 import Algebra_Shape_Macro_Support
+import Operation_Syntax
 import Product_Syntax
 import SwiftParser
 import SwiftSyntax
 import Testing
+
 @testable import Interface_Macro_Plugin
 
 // An interface's analysis is the operations' analysis (its symbols) plus the product's (its children).

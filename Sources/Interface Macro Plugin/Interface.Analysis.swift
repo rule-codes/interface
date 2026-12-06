@@ -1,7 +1,7 @@
+import Algebra_Shape_Macro_Support
 import Operation_Syntax
 import Product_Syntax
 import SwiftSyntax
-import Algebra_Shape_Macro_Support
 
 extension Interface {
     struct Analysis {
