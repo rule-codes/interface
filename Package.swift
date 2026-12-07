@@ -14,19 +14,13 @@ let package = Package(
     ],
     products: [
         .library(name: "Interface", targets: ["Interface"]),
-        .library(name: "Interface Dependencies", targets: ["Interface Dependencies"]),
         .library(name: "Interface Test Support", targets: ["Interface Test Support"]),
-    ],
-    traits: [
-        .trait(name: "Dependencies", description: "Dependencies integration")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
-        .package(url: "https://github.com/rule-codes/environment", branch: "main", traits: [.defaults, "Test"]),
         .package(url: "https://github.com/rule-codes/functor", branch: "main"),
         .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
-        .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/source", branch: "main"),
         .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Macro"]),
@@ -36,14 +30,6 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
     targets: [
-        .target(
-            name: "Interface Dependencies",
-            dependencies: [
-                .target(name: "Interface"),
-                .product(name: "Dependencies", package: "dependencies"),
-                .product(name: "Environment Test", package: "environment"),
-            ]
-        ),
         .macro(
             name: "Interface Macro Plugin",
             dependencies: [
@@ -85,8 +71,6 @@ let package = Package(
                 .target(name: "Interface"),
                 .target(name: "Interface Test Support"),
                 .target(name: "Interface Macro Plugin"),
-                .target(name: "Interface Dependencies"),
-                .product(name: "Environment Test", package: "environment"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "Compiler Test Support", package: "compiler"),
             ],

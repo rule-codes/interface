@@ -1,8 +1,8 @@
 description: "A macro that derives an implementation product and a call coproduct from a dependency's declared operations and child interfaces in Swift."
 topics:
-  - compositions
+  - primitives
   - interface
 homepage: "https://rule.codes"
 readme:
   family: E
-layer: compositions
+layer: atoms
