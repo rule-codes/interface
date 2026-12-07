@@ -25,8 +25,11 @@ extension Interface {
 
             var reasons = product.diagnostics + operations.diagnostics
             if case .reified = form {
+                let refusals = Set(operations.symbols.flatMap(\.refusals))
                 reasons += Operation.Derivation.diagnostics(of: operations).map {
-                    "\($0). `@Interface(.direct)` gives closures that take the declared parameters, without `Call`"
+                    refusals.contains($0)
+                        ? "\($0). `@Interface(.direct)` gives closures that take the declared parameters, without `Call`"
+                        : $0
                 }
             }
             if declaration.inheritanceClause != nil {

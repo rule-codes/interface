@@ -41,6 +41,23 @@ private struct Doubler: Sendable, Doubler.Interface {
     }
 }
 
+public struct Sheet: Sendable {
+    public var marks: [Int]
+}
+
+public enum Smudge: Swift.Error, Sendable, Equatable {
+    case full
+}
+
+/// The shape of the design's example: public, `Sendable`, a borrowed value, an `inout` value and a typed failure.
+@Interface(.direct)
+public struct Painter: Sendable, Painter.Interface {
+    public protocol Interface {
+        func paint(_ mark: borrowing Int, into sheet: inout Sheet) throws(Smudge)
+        func copy(_ sheet: borrowing Sheet, _ times: Int) throws(Smudge) -> [Sheet]
+    }
+}
+
 private func bench() -> Bench {
     Bench(
         peek: { token in token.value },
@@ -105,6 +122,23 @@ struct `Direct Tests` {
         value.journal = Journal(append: { _ in 0 })
         #expect(value.journal.append("abc") == 0)
         #expect(value.product.journal.append("abc") == 0)
+    }
+
+    @Test
+    func `a public Sendable interface borrows, mutates and throws its typed failure`() throws {
+        let painter = Painter(
+            paint: { (mark: borrowing Int, sheet: inout Sheet) throws(Smudge) in
+                guard sheet.marks.count < 2 else { throw .full }
+                sheet.marks.append(copy mark)
+            },
+            copy: { (sheet: borrowing Sheet, times: Int) throws(Smudge) in Array(repeating: copy sheet, count: times) }
+        )
+        var sheet = Sheet(marks: [])
+        try painter.paint(1, into: &sheet)
+        try painter.paint(2, into: &sheet)
+        #expect(sheet.marks == [1, 2])
+        #expect(throws: Smudge.full) { try painter.paint(3, into: &sheet) }
+        #expect(try painter.copy(sheet, 2).count == 2)
     }
 
     @Test

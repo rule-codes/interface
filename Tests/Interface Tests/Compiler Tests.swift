@@ -105,10 +105,10 @@
         }
 
         @Test
-        func `the plain form refuses a span by its name`() throws {
+        func `the plain form refuses a standard library span written with its module`() throws {
             let diagnostic = try typecheckFailure(named: "Span Interface.swift")
 
-            #expect(diagnostic.contains("`sum(bytes:)` takes a `Span<UInt8>`, which is nonescapable"))
+            #expect(diagnostic.contains("`sum(bytes:)` takes a `Swift.Span<UInt8>`, which is nonescapable"))
         }
 
         @Test
