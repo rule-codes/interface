@@ -15,6 +15,7 @@ let package = Package(
     products: [
         .library(name: "Interface", targets: ["Interface"]),
         .library(name: "Interface Dependencies", targets: ["Interface Dependencies"]),
+        .library(name: "Interface Test Support", targets: ["Interface Test Support"]),
     ],
     traits: [
         .trait(name: "Dependencies", description: "Dependencies integration")
@@ -26,6 +27,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/source", branch: "main"),
         .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/operation", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/coproduct", branch: "main", traits: [.defaults, "Syntax"]),
@@ -57,6 +60,8 @@ let package = Package(
             name: "Interface",
             dependencies: [
                 .target(name: "Interface Macro Plugin"),
+                .product(name: "Either", package: "either"),
+                .product(name: "Source", package: "source"),
                 .product(name: "Finite Macro", package: "finite"),
                 .product(name: "Functor Representable Macro", package: "functor"),
                 .product(name: "Optic Case Macro", package: "optic"),
@@ -68,10 +73,17 @@ let package = Package(
                 .product(name: "Product Macro", package: "product"),
             ]
         ),
+        .target(
+            name: "Interface Test Support",
+            dependencies: [
+                .target(name: "Interface")
+            ]
+        ),
         .testTarget(
             name: "Interface Tests",
             dependencies: [
                 .target(name: "Interface"),
+                .target(name: "Interface Test Support"),
                 .target(name: "Interface Macro Plugin"),
                 .target(name: "Interface Dependencies"),
                 .product(name: "Environment Test", package: "environment"),

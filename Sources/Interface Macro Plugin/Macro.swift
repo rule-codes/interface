@@ -16,7 +16,8 @@ extension Macro {
         in context: some MacroExpansionContext
     ) throws(MacroExpansionErrorMessage) -> [ExtensionDeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
-        let signature = try Self.analysis(of: semantic, owner: TypeSyntax(type))
+        guard case .reified = try Interface.Form(node) else { return [] }
+        let signature = try Self.analysis(of: semantic, owner: TypeSyntax(type), form: .reified)
         let conformances = ["Interface::Interface.Structured"] + (signature.run == nil ? [] : ["Interface::Interface.Primary"])
         do {
             return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
@@ -49,7 +50,8 @@ extension Macro {
                 else { return nil }
                 return member.baseType.trimmed
             }.first ?? TypeSyntax(IdentifierTypeSyntax(name: owner.name.trimmed))
-        let analysis = try Self.analysis(of: semantic, owner: name)
+        let form = try Interface.Form(node)
+        let analysis = try Self.analysis(of: semantic, owner: name, form: form)
         guard
             !semantic.attributes.contains(where: {
                 $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "Operations"
@@ -63,8 +65,14 @@ extension Macro {
         } catch {
             throw MacroExpansionErrorMessage(String(describing: error))
         }
+        if case .direct = form, !input.attributes.isEmpty || !input.conformances.isEmpty {
+            throw MacroExpansionErrorMessage(
+                "@Interface(.direct) derives no `Input`, so `inputConformances` and `inputAttributes` have nothing to apply to."
+            )
+        }
         return Interface.Derivation.members(
             of: analysis,
+            form: form,
             sendable: Algebra.Shape.Syntax.Conformance.contains("Sendable", in: owner),
             inputAttributes: input.attributes,
             inputConformances: input.conformances
@@ -97,9 +105,10 @@ extension Macro {
 
     private static func analysis(
         of declaration: ProtocolDeclSyntax,
-        owner: TypeSyntax
+        owner: TypeSyntax,
+        form: Interface.Form
     ) throws(MacroExpansionErrorMessage) -> Interface.Analysis {
-        let signature = Interface.Analysis(declaration: declaration, owner: owner)
+        let signature = Interface.Analysis(declaration: declaration, owner: owner, form: form)
         guard signature.diagnostics.isEmpty else {
             throw MacroExpansionErrorMessage(
                 "@Interface cannot derive this finite signature: \(signature.diagnostics.joined(separator: "; "))."

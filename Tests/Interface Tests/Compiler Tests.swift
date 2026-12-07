@@ -97,6 +97,57 @@
         }
 
         @Test
+        func `the plain form names the direct form when an input cannot be owned`() throws {
+            let diagnostic = try typecheckFailure(named: "Inout Interface.swift")
+
+            #expect(diagnostic.contains("`mutate(value:)` has an inout parameter"))
+            #expect(diagnostic.contains("`@Interface(.direct)` gives closures that take the declared parameters"))
+        }
+
+        @Test
+        func `the plain form refuses a span by its name`() throws {
+            let diagnostic = try typecheckFailure(named: "Span Interface.swift")
+
+            #expect(diagnostic.contains("`sum(bytes:)` takes a `Span<UInt8>`, which is nonescapable"))
+        }
+
+        @Test
+        func `the compiler refuses a borrowed noncopyable value in the plain form`() throws {
+            let diagnostic = try typecheckFailure(named: "Borrowed Noncopyable Interface.swift")
+
+            #expect(diagnostic.contains("'Input' has non-Copyable type 'Token'"))
+        }
+
+        @Test
+        func `the compiler refuses a nonescapable value in the plain form`() throws {
+            let diagnostic = try typecheckFailure(named: "Nonescapable Interface.swift")
+
+            #expect(diagnostic.contains("'Input' has non-Escapable type 'View'"))
+        }
+
+        @Test
+        func `a direct interface has no symbols and no call`() throws {
+            let diagnostic = try typecheckFailure(named: "Direct Call.swift")
+
+            #expect(diagnostic.contains("type 'Counter' has no member 'Call'"))
+            #expect(diagnostic.contains("type 'Counter' has no member 'Add'"))
+        }
+
+        @Test
+        func `a plain interface cannot hold a direct child, whose calls are not data`() throws {
+            let diagnostic = try typecheckFailure(named: "Direct Child.swift")
+
+            #expect(diagnostic.contains("'Call' is not a member type of struct 'Proof.Counter'"))
+        }
+
+        @Test
+        func `the direct form takes no input capabilities`() throws {
+            let diagnostic = try typecheckFailure(named: "Direct Input Attributes.swift")
+
+            #expect(diagnostic.contains("@Interface(.direct) derives no `Input`"))
+        }
+
+        @Test
         func `native Sendable rejects unsafe closure captures`() throws {
             let diagnostic = try typecheckFailure(named: "Non Sendable Capture.swift")
             #expect(diagnostic.contains("non-Sendable"))

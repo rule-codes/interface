@@ -9,12 +9,57 @@ extension Interface {
 }
 
 extension Interface.Derivation {
-    static func members(of signature: Interface.Analysis, sendable: Bool = false, inputAttributes: [AttributeSyntax] = [], inputConformances: [String] = []) -> [DeclSyntax] {
+    static func members(
+        of signature: Interface.Analysis,
+        form: Interface.Form = .reified,
+        sendable: Bool = false,
+        inputAttributes: [AttributeSyntax] = [],
+        inputConformances: [String] = []
+    ) -> [DeclSyntax] {
         do throws(Algebra.Shape.Failure) {
-            return try derive(signature, sendable: sendable, inputAttributes: inputAttributes, inputConformances: inputConformances)
+            switch form {
+            case .reified:
+                return try derive(signature, sendable: sendable, inputAttributes: inputAttributes, inputConformances: inputConformances)
+
+            case .direct:
+                return try direct(signature, sendable: sendable)
+            }
         } catch {
             return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: String(describing: error))))")]
         }
+    }
+
+    /// The direct form: the implementation product over the declared requirements, and what stands around it.
+    private static func direct(_ signature: Interface.Analysis, sendable: Bool) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
+        let access = signature.product.access.map { "\($0.name.text) " } ?? ""
+        let functions = signature.product.functionCoordinates
+        let requirements =
+            functions.map(\.declaration.trimmedDescription)
+            + signature.children.map { "var \($0.name.text): \($0.domain.trimmedDescription) { get }" }
+        let model = Self.model(requirements, access: access, sendable: sendable)
+        let primaries = model.analysis.functionCoordinates.filter { $0.name.text == "callAsFunction" }
+        let calls = functions.map { function -> String in
+            let arguments = function.parameters.map { parameter in
+                let first = parameter.declaration.firstName
+                return (first.tokenKind == .wildcard ? "" : "\(first.text): ") + parameter.forwarding.trimmedDescription
+            }.joined(separator: ", ")
+            let prefix =
+                (function.effects?.throwsClause != nil ? "try " : "")
+                + (function.effects?.asyncSpecifier != nil ? "await " : "")
+            let call = "\(prefix)product.\(function.name.text)(\(arguments))"
+            return """
+                \(access)func \(function.name.text)\(function.declaration.signature.trimmedDescription) {
+                    \(function.isVoid ? call : "return \(call)")
+                }
+                """
+        }
+        return [model.declaration]
+            + (try Self.storage(
+                of: signature,
+                model: model,
+                unlabelled: primaries.count == 1 ? [primaries[0].storage] : [],
+                access: access
+            ) + calls).map { DeclSyntax(stringLiteral: $0) }
     }
 
     private static func derive(_ signature: Interface.Analysis, sendable: Bool, inputAttributes: [AttributeSyntax], inputConformances: [String]) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
@@ -137,6 +182,11 @@ extension Interface.Derivation {
             }
             return "var \(coordinate.name): \(child.domain.trimmedDescription) { get }"
         }
+        return Self.model(requirements, access: access, sendable: sendable)
+    }
+
+    /// The protocol `Model` over the given requirements, whose `@Product` is the implementation.
+    private static func model(_ requirements: [String], access: String, sendable: Bool) -> Model {
         let source = """
             \(access)protocol Model\(sendable ? ": Swift.Sendable" : "") {
             \(requirements.joined(separator: "\n"))
@@ -154,13 +204,47 @@ extension Interface.Derivation {
         access: String,
         sendable: Bool
     ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
+        let stored = try Self.storage(
+            of: signature,
+            model: model,
+            unlabelled: Set(signature.run.map { [$0.case] } ?? []),
+            access: access
+        )
+
+        let calls = signature.symbols.flatMap { symbol -> [String] in
+            let input = symbol.input(owner: owner)
+            let name = symbol.isPrimary ? "callAsFunction" : symbol.signature.name.text
+            let output = symbol.output.trimmedDescription
+            let direct = "\(symbol.prefix)\(owner).\(symbol.name).run(self, \(input)(\(symbol.construction)))"
+            let forwarding = "\(symbol.prefix)\(owner).\(symbol.name).run(self, input)"
+            return [
+                """
+                \(access)func \(name)\(symbol.signature.declaration.signature.trimmedDescription) {
+                    \(symbol.signature.isVoid ? direct : "return \(direct)")
+                }
+                """,
+                """
+                \(access)func \(name)(_ input: \(symbol.parameter(owner: owner)))\(symbol.effects) -> \(output) {
+                    \(symbol.signature.isVoid ? forwarding : "return \(forwarding)")
+                }
+                """,
+            ]
+        }
+        return (stored + calls).map { DeclSyntax(stringLiteral: $0) }
+    }
+
+    /// The stored product, the two initializers and the child accessors: the same in both forms.
+    private static func storage(
+        of signature: Interface.Analysis,
+        model: Model,
+        unlabelled: Set<String>,
+        access: String
+    ) throws(Algebra.Shape.Failure) -> [String] {
         let parameters: String
         let construction: String
         do {
             let record = try model.analysis.storage()
-            parameters = try model.analysis.storage(
-                unlabelled: Set(signature.run.map { [$0.case] } ?? [])
-            ).parameters
+            parameters = try model.analysis.storage(unlabelled: unlabelled).parameters
             construction = try record.constructing("Product", from: .product(record.fields.map { .value($0.binding) }))
         } catch {
             throw Algebra.Shape.Failure(String(describing: error))
@@ -182,26 +266,7 @@ extension Interface.Derivation {
             "\(access)var \($0.name.text): \($0.domain.trimmedDescription) { get { product.\($0.name.text) } set { product.\($0.name.text) = newValue } }"
         }
 
-        let calls = signature.symbols.flatMap { symbol -> [String] in
-            let input = symbol.input(owner: owner)
-            let name = symbol.isPrimary ? "callAsFunction" : symbol.signature.name.text
-            let output = symbol.output.trimmedDescription
-            let direct = "\(symbol.prefix)\(owner).\(symbol.name).run(self, \(input)(\(symbol.construction)))"
-            let forwarding = "\(symbol.prefix)\(owner).\(symbol.name).run(self, input)"
-            return [
-                """
-                \(access)func \(name)\(symbol.signature.declaration.signature.trimmedDescription) {
-                    \(symbol.signature.isVoid ? direct : "return \(direct)")
-                }
-                """,
-                """
-                \(access)func \(name)(_ input: \(symbol.parameter(owner: owner)))\(symbol.effects) -> \(output) {
-                    \(symbol.signature.isVoid ? forwarding : "return \(forwarding)")
-                }
-                """,
-            ]
-        }
-        return (stored + children + calls).map { DeclSyntax(stringLiteral: $0) }
+        return stored + children
     }
 
     private static func interpreter(

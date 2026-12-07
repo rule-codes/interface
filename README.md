@@ -4,7 +4,10 @@ Use this package when a dependency's surface is a set of operations and child de
 
 ## Laws
 
-- An operation's closure receives its `Input`, whose members are the declared parameters by name (`$0.id`).
+- `@Interface` states its form, for the whole interface. In the plain form, `.reified`, an operation's closure receives its `Input`, whose members are the declared parameters by name (`$0.id`), and the laws below about symbols, `Call` and `Structure` hold.
+- In the form `@Interface(.direct)` a closure takes the declared parameters with their ownership, so an operation can borrow a noncopyable value or a span and mutate an `inout` value. The struct gets its implementation product, the two initializers, the child accessors and one method per operation, and nothing else: no symbols, no `Call`, no `Structure`, and no `inputConformances` or `inputAttributes`. An unlabelled `callAsFunction` is the unlabelled parameter of the initializer.
+- The plain form refuses an operation whose input cannot be an owned value, and names it: an `inout` parameter and a standard library span by the macro, a borrowed noncopyable value and any other nonescapable type by the compiler, in the operation's `Input`. A plain interface cannot hold a direct child, whose calls are not data; a direct interface holds children of either form.
+- No form generates an unimplemented value. `Interface.Unimplemented.Error` names an interface, an operation and where the value was made, and a failure that is `Interface.Unimplemented.Representable` can carry it. `Interface Test Support` holds the test doubles `Interface.Recording`, `Interface.Sequence` and `Interface.Cycle`.
 - Calling an operation directly, running its `Application` on an implementation, and eliminating its `Call` run the same closure once, with the same input. Running an `Application` or dispatching a `Call` is `async throws`; a direct call keeps the declared effects exactly, typed failure included.
 - A child's calls are reached by injection (`store(.log.append("…"))`), and dispatching one runs exactly one leaf operation, in the child the injection names.
 - A noncopyable result survives typed execution.

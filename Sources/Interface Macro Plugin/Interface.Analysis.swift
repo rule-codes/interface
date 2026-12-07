@@ -14,7 +14,8 @@ extension Interface {
 
         init(
             declaration: ProtocolDeclSyntax,
-            owner: TypeSyntax
+            owner: TypeSyntax,
+            form: Interface.Form = .reified
         ) {
             self.declaration = declaration
             self.owner = owner
@@ -23,6 +24,11 @@ extension Interface {
             operations = Operation.Analysis(declaration: declaration, owner: owner, shadowed: Set(Self.derived))
 
             var reasons = product.diagnostics + operations.diagnostics
+            if case .reified = form {
+                reasons += Operation.Derivation.diagnostics(of: operations).map {
+                    "\($0). `@Interface(.direct)` gives closures that take the declared parameters, without `Call`"
+                }
+            }
             if declaration.inheritanceClause != nil {
                 reasons.append("inherited protocols are not a closed finite signature")
             }
