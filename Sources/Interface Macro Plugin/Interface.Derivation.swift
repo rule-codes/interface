@@ -155,6 +155,12 @@ extension Interface.Derivation {
                 \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(child.name.text))) }
                 \(access)static var path: Swift.WritableKeyPath<Owner, Value> { \\.\(child.name.trimmedDescription) }
                 \(access)static func call(_ call: consuming \(child.call.trimmedDescription)) -> \(owner).Call { .\(child.name.trimmedDescription)(call) }
+                \(access)static func call(from call: consuming \(owner).Call) -> \(child.call.trimmedDescription)? {
+                    switch consume call {
+                    case let .\(child.name.trimmedDescription)(child): return child
+                    \(signature.symbols.isEmpty && signature.children.count == 1 ? "" : "default: return nil")
+                    }
+                }
             }
             """
         }.joined(separator: "\n")
