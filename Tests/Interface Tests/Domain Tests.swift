@@ -411,7 +411,6 @@ struct `Domain Tests` {
     }
 }
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension Greeting.Greet.Input: Hashable, Sendable {}
 extension Counter.Increment.Input: Hashable, Sendable {}
 extension Nested.Transform.Input: Hashable, Sendable {}

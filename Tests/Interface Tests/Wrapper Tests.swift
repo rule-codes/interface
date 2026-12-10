@@ -187,7 +187,6 @@ private struct `Wrapper Tests` {
     }
 }
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension Store.Items.Add.Input: Hashable, Sendable {}
 extension Store.Items.Remove.Input: Hashable, Sendable {}
 extension Store.Items.Count.Input: Hashable, Sendable {}

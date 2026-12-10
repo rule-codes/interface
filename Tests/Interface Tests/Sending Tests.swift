@@ -46,7 +46,6 @@ import Testing
     #expect(invoked)
 }
 
-// Generic result parameters must not shadow a domain called Root.
 private enum NamedDomain {
     @Interface struct Root: Root.Interface {
         protocol Interface { func callAsFunction(_ value: Int) }
@@ -91,7 +90,6 @@ private enum NamedDomain {
     #expect(application(call)?.input.run == 7)
 }
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension SendingUpdate.Run.Input: Hashable, Sendable {}
 extension SendingComplete.Run.Input: Hashable, Sendable {}
 extension SendingDelete.Run.Input: Hashable, Sendable {}

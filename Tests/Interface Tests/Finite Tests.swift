@@ -63,5 +63,4 @@ private func `pure elimination can return an effectful arrow without another ope
     }
 }
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension Finite.First.Input: Hashable, Sendable {}

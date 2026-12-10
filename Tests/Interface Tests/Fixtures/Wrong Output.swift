@@ -19,5 +19,4 @@ enum Counter {
 let result: Either<Greeting.Greet.Failure, Greeting.Greet.Output> =
     .right(Counter.Value())
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension Greeting.Greet.Input: Hashable, Sendable {}

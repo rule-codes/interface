@@ -20,5 +20,4 @@ private enum NestedOwner {
     #expect(owner.child(41) == 42)
 }
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension NestedOwner.Node.Node.Run.Input: Hashable, Sendable {}

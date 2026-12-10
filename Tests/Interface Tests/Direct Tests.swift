@@ -49,7 +49,6 @@ public enum Smudge: Swift.Error, Sendable, Equatable {
     case full
 }
 
-/// The shape of the design's example: public, `Sendable`, a borrowed value, an `inout` value and a typed failure.
 @Interface(.direct)
 public struct Painter: Sendable, Painter.Interface {
     public protocol Interface {

@@ -35,5 +35,4 @@ private struct Producer: Producer.Interface, Sendable {
     #expect(token.value == 42)
 }
 
-// Capabilities are declared using Swift protocols at the point of use.
 extension SendingDomain.Run.Input: Hashable, Sendable {}
