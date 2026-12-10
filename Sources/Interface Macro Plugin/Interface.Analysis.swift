@@ -83,11 +83,10 @@ extension Interface.Analysis {
 
     var symbols: [Operation.Analysis.Symbol] { operations.symbols }
 
-    /// The unlabelled primary operation, when there is one: the interface is then this operation's symbol.
     var run: Operation.Analysis.Symbol? { symbols.first { $0.isPrimary && $0.variant == nil } }
 
     static let derived = [
-        "Structure", "Primary", "Request",
+        "Structure", "Primary", "Request", "Function",
         "Model",
         "Product",
         "Client",

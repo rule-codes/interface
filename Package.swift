@@ -15,6 +15,7 @@ let package = Package(
     products: [
         .library(name: "Interface", targets: ["Interface"]),
         .library(name: "Interface Test Support", targets: ["Interface Test Support"]),
+        .library(name: "Interface Walk", targets: ["Interface Walk"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
@@ -65,11 +66,20 @@ let package = Package(
                 .target(name: "Interface")
             ]
         ),
+        .target(
+            name: "Interface Walk",
+            dependencies: [
+                .target(name: "Interface"),
+                .product(name: "Either", package: "either"),
+            ]
+        ),
         .testTarget(
             name: "Interface Tests",
             dependencies: [
                 .target(name: "Interface"),
                 .target(name: "Interface Test Support"),
+                .target(name: "Interface Walk"),
+                .product(name: "Either", package: "either"),
                 .target(name: "Interface Macro Plugin"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "Compiler Test Support", package: "compiler"),

@@ -1,11 +1,9 @@
-/// A named coordinate of an interface's product of child capabilities.
-/// The projection returns the original child; it owns no state or operation copies.
 extension Interface {
-    public protocol Member {
-        associatedtype Owner
-        associatedtype Value
-        /// The coordinate's name as declared, without backticks.
+    public protocol Member: SendableMetatype {
+        associatedtype Owner: Interface.Structured
+        associatedtype Value: Interface.Structured
         static var name: String { get }
         static var path: WritableKeyPath<Owner, Value> { get }
+        static func call(_ call: consuming Value.Call) -> Owner.Call
     }
 }

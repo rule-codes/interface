@@ -29,7 +29,6 @@ extension Interface.Derivation {
         }
     }
 
-    /// The direct form: the implementation product over the declared requirements, and what stands around it.
     private static func direct(_ signature: Interface.Analysis, sendable: Bool) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let access = signature.product.access.map { "\($0.name.text) " } ?? ""
         let functions = signature.product.functionCoordinates
@@ -82,26 +81,38 @@ extension Interface.Derivation {
         let access = signature.product.access.map { "\($0.name.text) " } ?? ""
         let owner = signature.owner.trimmedDescription
         let model = try Self.model(of: signature, implementation: implementation, owner: owner, access: access, sendable: sendable)
-        return Self.operations(of: signature, access: access, inputAttributes: inputAttributes, inputConformances: inputConformances) + [model.declaration]
+        return (try Self.operations(of: signature, model: model, access: access, inputAttributes: inputAttributes, inputConformances: inputConformances))
+            + [model.declaration]
             + (try Self.witnesses(of: signature, model: model, owner: owner, access: access, sendable: sendable))
             + Self.primary(of: signature, access: access)
-            + Self.structure(of: signature, access: access)
+            + (try Self.structure(of: signature, model: model, access: access))
             + [Self.interpreter(of: signature, access: access)]
             + Self.call(of: signature, requests: requests, access: access)
     }
 
     private static func operations(
         of signature: Interface.Analysis,
+        model: Model,
         access: String,
         inputAttributes: [AttributeSyntax],
         inputConformances: [String]
-    ) -> [DeclSyntax] {
+    ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let owner = signature.owner.trimmedDescription
+        let functions: [String: String]
+        do {
+            functions = Dictionary(try model.analysis.storage().fields.map { ($0.name, $0.type) }) { first, _ in first }
+        } catch {
+            throw Algebra.Shape.Failure(String(describing: error))
+        }
         return Operation.Derivation.peers(
             of: signature.operations,
             inputAttributes: inputAttributes,
             inputConformances: inputConformances,
-            conformances: ["Operation::Operation.Composed"]
+            conformances: { symbol in
+                let effect = symbol.signature.effects?.asyncSpecifier == nil ? "Synchronous" : "Asynchronous"
+                return ["Operation::Operation.Composed", "Interface::Interface.Operation.Declared"]
+                    + (symbol.transfers ? [] : ["Interface::Interface.Operation.\(effect)"])
+            }
         ) { symbol in
             [
                 DeclSyntax(
@@ -117,41 +128,112 @@ extension Interface.Derivation {
                         \(access)static func run(_ owner: \(owner), _ input: consuming Input)\(symbol.effects) -> Output {
                             \(symbol.signature.isVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.case)(input)
                         }
+                        \(access)typealias Function = \(functions[symbol.case] ?? "Swift.Never")
+                        \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(symbol.case))) }
+                        \(access)static var documentation: Swift.String { \(String(reflecting: Self.documentation(of: symbol))) }
+                        \(symbol.transfers ? "" : "\(access)static func function(_ body: @escaping @Sendable (Input)\(Self.effects(of: symbol)) -> Output) -> Function { body }")
                         """
                 )
             ]
         }
     }
 
-    private static func structure(of signature: Interface.Analysis, access: String) -> [DeclSyntax] {
+    private static func effects(of symbol: Operation.Analysis.Symbol) -> String {
+        (symbol.signature.effects?.asyncSpecifier == nil ? "" : " async") + " throws(Failure)"
+    }
+
+    private static func documentation(of symbol: Operation.Analysis.Symbol) -> String {
+        var lines: [Substring] = []
+        for piece in symbol.signature.declaration.leadingTrivia {
+            switch piece {
+            case .docLineComment(let text):
+                lines.append(text.dropFirst(3))
+
+            case .docBlockComment(let text):
+                lines += text.dropFirst(3).dropLast(2).split(separator: "\n", omittingEmptySubsequences: false).map { line in
+                    let trimmed = line.drop { $0 == " " || $0 == "\t" }
+                    return trimmed.hasPrefix("*") ? trimmed.dropFirst() : trimmed
+                }
+
+            default:
+                continue
+            }
+        }
+        var texts = lines.map { line in
+            var text = line.first == " " ? line.dropFirst() : line
+            while text.last == " " || text.last == "\t" { text.removeLast() }
+            return String(text)
+        }
+        while texts.first?.allSatisfy({ $0 == " " }) == true { texts.removeFirst() }
+        while texts.last?.allSatisfy({ $0 == " " }) == true { texts.removeLast() }
+        return texts.joined(separator: "\n")
+    }
+
+    private static func structure(
+        of signature: Interface.Analysis,
+        model: Model,
+        access: String
+    ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let owner = signature.owner.trimmedDescription
         let children = signature.children.map { child in
             """
             \(access)enum \(child.name.trimmedDescription): Interface::Interface.Member {
                 \(access)typealias Owner = \(owner)
                 \(access)typealias Value = \(child.domain.trimmedDescription)
-                \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(child.name))) }
+                \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(child.name.text))) }
                 \(access)static var path: Swift.WritableKeyPath<Owner, Value> { \\.\(child.name.trimmedDescription) }
+                \(access)static func call(_ call: consuming \(child.call.trimmedDescription)) -> \(owner).Call { .\(child.name.trimmedDescription)(call) }
             }
             """
         }.joined(separator: "\n")
-        let members = signature.children.reversed().reduce("Interface::Interface.Empty<\(owner)>") { table, child in
+        let empty = "Interface::Interface.Empty<\(owner)>"
+        let members = signature.children.reversed().reduce(empty) { table, child in
             "Interface::Interface.Cons<\(owner).Structure.\(child.name.trimmedDescription), \(table)>"
         }
+        let operations = signature.symbols.reversed().reduce(empty) { table, symbol in
+            "Interface::Interface.Cons<\(owner).\(symbol.name), \(table)>"
+        }
+        let functions = signature.symbols.reversed().reduce("Swift.Void") { "(\(owner).\($1.name).Function, \($0))" }
+        let values = signature.children.reversed().reduce("Swift.Void") { "(\($1.domain.trimmedDescription), \($0))" }
+        let construction: String
+        do {
+            let record = try model.analysis.storage()
+            construction = try record.constructing("Product", from: .product(record.fields.map { .value($0.binding) }))
+        } catch {
+            throw Algebra.Shape.Failure(String(describing: error))
+        }
+        let bindings =
+            signature.symbols.enumerated().map { index, symbol in
+                "let \(symbol.case) = _functions\(String(repeating: ".1", count: index)).0"
+            }
+            + signature.children.enumerated().map { index, child in
+                "let \(child.name.text) = _children\(String(repeating: ".1", count: index)).0"
+            }
         return [
             DeclSyntax(
                 stringLiteral: """
-                    \(access)enum Structure {
+                    \(access)enum Structure: Interface::Interface.Table {
+                        \(access)typealias Owner = \(owner)
+                        \(access)typealias Operations = \(operations)
+                        \(access)typealias Members = \(members)
+                        \(access)typealias Functions = \(functions)
+                        \(access)typealias Children = \(values)
                     \(children)
                     }
                     """
             ),
-            DeclSyntax(stringLiteral: "\(access)typealias Members = \(members)"),
+            DeclSyntax(
+                stringLiteral: """
+                    \(access)init(functions _functions: Structure.Functions, children _children: Structure.Children) {
+                        \(bindings.joined(separator: "\n"))
+                        self.product = \(construction)
+                    }
+                    """
+            ),
         ]
     }
 
-    private static func spelled(_ name: TokenSyntax) -> String {
-        let text = name.text
+    private static func spelled(_ text: String) -> String {
         return text.hasPrefix("`") && text.hasSuffix("`") ? String(text.dropFirst().dropLast()) : text
     }
 
@@ -185,7 +267,6 @@ extension Interface.Derivation {
         return Self.model(requirements, access: access, sendable: sendable)
     }
 
-    /// The protocol `Model` over the given requirements, whose `@Product` is the implementation.
     private static func model(_ requirements: [String], access: String, sendable: Bool) -> Model {
         let source = """
             \(access)protocol Model\(sendable ? ": Swift.Sendable" : "") {
@@ -233,7 +314,6 @@ extension Interface.Derivation {
         return (stored + calls).map { DeclSyntax(stringLiteral: $0) }
     }
 
-    /// The stored product, the two initializers and the child accessors: the same in both forms.
     private static func storage(
         of signature: Interface.Analysis,
         model: Model,
