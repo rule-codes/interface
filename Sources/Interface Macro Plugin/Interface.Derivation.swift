@@ -129,6 +129,7 @@ extension Interface.Derivation {
                             \(symbol.signature.isVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.case)(input)
                         }
                         \(access)typealias Function = \(functions[symbol.case] ?? "Swift.Never")
+                        \(access)typealias Returned = Interface::Interface.Operation.Return.\(symbol.signature.isVoid ? "Nothing" : "Value<Output>")
                         \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(symbol.case))) }
                         \(symbol.transfers ? "" : "\(access)static func function(_ body: @escaping @Sendable (Input)\(Self.effects(of: symbol)) -> Output) -> Function { body }")
                         """

@@ -49,3 +49,43 @@ private func names<Owner: Interface.Structured>(_: Owner.Type) -> [String] where
     #expect(names(StructureOwner.self) == ["differentlyNamed"])
     #expect(names(StructureLeaf.self).isEmpty)
 }
+
+@Interface private struct ReturnOwner: ReturnOwner.Interface {
+    protocol Interface {
+        func send(_ text: String)
+        func count() -> Int
+        func clear() async
+    }
+}
+
+private protocol Told {
+    static var told: String { get }
+}
+
+extension Interface.Operation.Return.Nothing: Told {
+    static var told: String { "nothing" }
+}
+
+extension Interface.Operation.Return.Value: Told {
+    static var told: String { "\(Output.self)" }
+}
+
+private protocol Tellers {
+    static var told: [String] { get }
+}
+
+extension Interface.Empty: Tellers {
+    static var told: [String] { [] }
+}
+
+extension Interface.Cons: Tellers where Head: Interface.Operation.Declared, Head.Returned: Told, Tail: Tellers {
+    static var told: [String] { [Head.Returned.told] + Tail.told }
+}
+
+private func told<Owner: Interface.Structured>(_: Owner.Type) -> [String] where Owner.Structure.Operations: Tellers {
+    Owner.Structure.Operations.told
+}
+
+@Test func `a fold tells an operation with no output from one with an output`() {
+    #expect(told(ReturnOwner.self) == ["nothing", "Int", "nothing"])
+}
