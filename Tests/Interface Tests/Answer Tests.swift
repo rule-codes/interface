@@ -33,6 +33,14 @@ enum Shop {
     }
 
     @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+    struct Desk: Desk.Interface, Sendable {
+        protocol Interface {
+            var orders: Shop.Orders { get }
+            func total() async throws(Shop.Failure) -> Int
+        }
+    }
+
+    @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
     struct Counter: Counter.Interface, Sendable {
         protocol Interface {
             var stock: Shop.Stock { get }
@@ -68,11 +76,10 @@ extension Shop.Counter {
 @Suite
 struct `Operation Data Tests` {
     @Test
-    func `an operation gives its name, and no documentation where it has no comment`() {
+    func `an operation gives its name`() {
         #expect(Shop.Stock.Count.name == "count")
         #expect(Shop.Stock.Names.name == "names")
         #expect(Shop.Counter.Open.name == "open")
-        #expect(Shop.Counter.Open.documentation.isEmpty)
     }
 
     @Test
@@ -88,22 +95,89 @@ private protocol Priced: Interface.Operation.Asynchronous where Output == Int {
 
 extension Shop.Orders.PlaceItem: Priced { static var price: Int { 3 } }
 extension Shop.Orders.PlaceRush: Priced { static var price: Int { 7 } }
+extension Shop.Desk.Total: Priced { static var price: Int { 11 } }
 
 private protocol Pricing {
+    associatedtype Owner: Interface.Structured
     associatedtype Functions
     static var prices: [String: Int] { get }
-    static var functions: Functions { get }
+    static func functions<Root>(
+        at path: Interface.Path<Root, Owner>,
+        in recording: Interface.Recording<Root.Call>
+    ) -> Functions where Root.Call: Copyable & Sendable
 }
 
-extension Interface.Empty: Pricing {
+extension Interface.Empty: Pricing where Owner: Interface.Structured {
+    typealias Functions = Void
     static var prices: [String: Int] { [:] }
-    static var functions: Void { () }
+    static func functions<Root>(
+        at path: Interface.Path<Root, Owner>,
+        in recording: Interface.Recording<Root.Call>
+    ) where Root.Call: Copyable & Sendable {}
 }
 
-extension Interface.Cons: Pricing where Head: Priced, Tail: Pricing {
+extension Interface.Cons: Pricing where Head: Priced, Tail: Pricing, Tail.Owner == Head.Owner {
+    typealias Owner = Head.Owner
+    typealias Functions = (Head.Function, Tail.Functions)
     static var prices: [String: Int] { Tail.prices.merging([Head.name: Head.price]) { first, _ in first } }
-    static var functions: (Head.Function, Tail.Functions) {
-        (Head.function { _ in Head.price }, Tail.functions)
+    static func functions<Root>(
+        at path: Interface.Path<Root, Head.Owner>,
+        in recording: Interface.Recording<Root.Call>
+    ) -> (Head.Function, Tail.Functions) where Root.Call: Copyable & Sendable {
+        (
+            Head.function { input in
+                recording.record(path.call(Head.self, input))
+                return Head.price
+            },
+            Tail.functions(at: path, in: recording)
+        )
+    }
+}
+
+private protocol Branching {
+    associatedtype Parent: Interface.Structured
+    associatedtype Children
+    static func children<Root>(
+        at path: Interface.Path<Root, Parent>,
+        in recording: Interface.Recording<Root.Call>
+    ) -> Children where Root.Call: Copyable & Sendable
+}
+
+extension Interface.Empty: Branching where Owner: Interface.Structured {
+    typealias Parent = Owner
+    typealias Children = Void
+    static func children<Root>(
+        at path: Interface.Path<Root, Owner>,
+        in recording: Interface.Recording<Root.Call>
+    ) where Root.Call: Copyable & Sendable {}
+}
+
+extension Interface.Cons: Branching
+where
+    Head: Interface.Member,
+    Head.Value.Structure.Operations: Pricing,
+    Head.Value.Structure.Operations.Owner == Head.Value,
+    Head.Value.Structure.Operations.Functions == Head.Value.Structure.Functions,
+    Head.Value.Structure.Members: Branching,
+    Head.Value.Structure.Members.Parent == Head.Value,
+    Head.Value.Structure.Members.Children == Head.Value.Structure.Children,
+    Tail: Branching,
+    Tail.Parent == Head.Owner
+{
+    typealias Parent = Head.Owner
+    typealias Children = (Head.Value, Tail.Children)
+    static func children<Root>(
+        at path: Interface.Path<Root, Head.Owner>,
+        in recording: Interface.Recording<Root.Call>
+    ) -> (Head.Value, Tail.Children) where Root.Call: Copyable & Sendable {
+        let child = path.appending(Head.self)
+        return (
+            Head.Value(
+                functions: Head.Value.Structure.Operations.functions(at: child, in: recording),
+                children: Head.Value.Structure.Members.children(at: child, in: recording)
+            ),
+            Tail.children(at: path, in: recording)
+        )
     }
 }
 
@@ -112,13 +186,20 @@ where Owner.Structure.Operations: Pricing {
     Owner.Structure.Operations.prices
 }
 
-private func priced<Owner: Interface.Structured>(_: Owner.Type) -> Owner
+private func priced<Owner: Interface.Structured>(_: Owner.Type, in recording: Interface.Recording<Owner.Call>) -> Owner
 where
+    Owner.Call: Copyable & Sendable,
     Owner.Structure.Operations: Pricing,
+    Owner.Structure.Operations.Owner == Owner,
     Owner.Structure.Operations.Functions == Owner.Structure.Functions,
-    Owner.Structure.Children == Void
+    Owner.Structure.Members: Branching,
+    Owner.Structure.Members.Parent == Owner,
+    Owner.Structure.Members.Children == Owner.Structure.Children
 {
-    Owner(functions: Owner.Structure.Operations.functions, children: ())
+    Owner(
+        functions: Owner.Structure.Operations.functions(at: .root, in: recording),
+        children: Owner.Structure.Members.children(at: .root, in: recording)
+    )
 }
 
 @Suite
@@ -129,10 +210,15 @@ struct `Table Tests` {
     }
 
     @Test
-    func `a reader builds the interface from what its fold gives`() async throws {
-        let orders = priced(Shop.Orders.self)
-        #expect(try await orders.place(.init(name: "pen"), count: 40) == 3)
-        #expect(try await orders.place(rush: .init(name: "pen")) == 7)
+    func `a reader builds a root and its children from what its folds give`() async throws {
+        let recording = Interface.Recording<Shop.Desk.Call>()
+        let desk = priced(Shop.Desk.self, in: recording)
+        let pen = Shop.Item(name: "pen")
+
+        #expect(try await desk.orders.place(pen, count: 40) == 3)
+        #expect(try await desk.orders.place(rush: pen) == 7)
+        #expect(try await desk.total() == 11)
+        #expect(recording.calls == [.orders(.placeItem(pen, count: 40)), .orders(.placeRush(rush: pen)), .total()])
     }
 }
 

@@ -130,7 +130,6 @@ extension Interface.Derivation {
                         }
                         \(access)typealias Function = \(functions[symbol.case] ?? "Swift.Never")
                         \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(symbol.case))) }
-                        \(access)static var documentation: Swift.String { \(String(reflecting: Self.documentation(of: symbol))) }
                         \(symbol.transfers ? "" : "\(access)static func function(_ body: @escaping @Sendable (Input)\(Self.effects(of: symbol)) -> Output) -> Function { body }")
                         """
                 )
@@ -140,33 +139,6 @@ extension Interface.Derivation {
 
     private static func effects(of symbol: Operation.Analysis.Symbol) -> String {
         (symbol.signature.effects?.asyncSpecifier == nil ? "" : " async") + " throws(Failure)"
-    }
-
-    private static func documentation(of symbol: Operation.Analysis.Symbol) -> String {
-        var lines: [Substring] = []
-        for piece in symbol.signature.declaration.leadingTrivia {
-            switch piece {
-            case .docLineComment(let text):
-                lines.append(text.dropFirst(3))
-
-            case .docBlockComment(let text):
-                lines += text.dropFirst(3).dropLast(2).split(separator: "\n", omittingEmptySubsequences: false).map { line in
-                    let trimmed = line.drop { $0 == " " || $0 == "\t" }
-                    return trimmed.hasPrefix("*") ? trimmed.dropFirst() : trimmed
-                }
-
-            default:
-                continue
-            }
-        }
-        var texts = lines.map { line in
-            var text = line.first == " " ? line.dropFirst() : line
-            while text.last == " " || text.last == "\t" { text.removeLast() }
-            return String(text)
-        }
-        while texts.first?.allSatisfy({ $0 == " " }) == true { texts.removeFirst() }
-        while texts.last?.allSatisfy({ $0 == " " }) == true { texts.removeLast() }
-        return texts.joined(separator: "\n")
     }
 
     private static func structure(
