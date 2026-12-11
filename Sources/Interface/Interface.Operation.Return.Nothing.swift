@@ -1,3 +1,3 @@
 extension Interface.Operation.Return {
-    @frozen public enum Nothing {}
+    public enum Nothing {}
 }
