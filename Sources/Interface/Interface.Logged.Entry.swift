@@ -15,11 +15,22 @@ extension Interface.Logged {
 
 extension Interface.Logged.Entry: CustomStringConvertible {
     public var description: String {
-        let name = (interface + [operation]).joined(separator: ".")
+        let outcome: String
         switch event {
-        case .called: return "\(name) called"
-        case .returned: return "\(name) returned"
-        case .threw(let error): return "\(name) threw \(error)"
+        case .called: outcome = " called"
+        case .returned: outcome = " returned"
+        case .threw(let error): outcome = " threw \(error)"
         }
+        var text = ""
+        text.reserveCapacity(
+            interface.reduce(0) { $0 + $1.utf8.count + 1 } + operation.utf8.count + outcome.utf8.count
+        )
+        for name in interface {
+            text += name
+            text += "."
+        }
+        text += operation
+        text += outcome
+        return text
     }
 }
