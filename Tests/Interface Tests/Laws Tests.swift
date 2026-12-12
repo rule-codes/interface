@@ -42,6 +42,13 @@ struct `Laws Tests` {
     }
 
     @Test
+    func `appending paths is associative, on names and on calls`() {
+        let root = Interface.Path<Shop.Counter, Shop.Counter>.root
+        let leaf = Interface.Path<Shop.Counter, Shop.Counter>.root.appending(Shop.Counter.Structure.orders.self)
+        #expect(Interface.Laws.associative(root, leaf, Shop.Orders.PlaceRush.self, .init(rush: pen)))
+    }
+
+    @Test
     func `an interface built from the forwarding answer answers as its base`() async {
         #expect(await Interface.Laws.forward(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, as: .holding(["pen"])))
         #expect(await Interface.Laws.forward(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, as: .holding([])))

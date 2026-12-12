@@ -63,6 +63,21 @@ extension Interface.Laws {
     }
 
     @inlinable
+    public static func associative<Root: Interface.Structured, Middle: Interface.Structured, O: Interface.Operation.Declared>(
+        _ first: Interface.Path<Root, Middle>,
+        _ second: Interface.Path<Middle, O.Owner>,
+        _: O.Type,
+        _ input: O.Input
+    ) -> Bool
+    where Root.Call: Copyable & Equatable, O.Input: Copyable & Equatable {
+        let left = first.appending(second).appending(Interface.Path<O.Owner, O.Owner>.root)
+        let right = first.appending(second.appending(Interface.Path<O.Owner, O.Owner>.root))
+        return left.names == right.names
+            && left.call(O.self, input) == right.call(O.self, input)
+            && left.input(of: O.self, from: right.call(O.self, input)) == input
+    }
+
+    @inlinable
     public static func forward<Root: Interface.Structured & Sendable, O: Interface.Operation.Declared>(
         _: O.Type,
         _ input: O.Input,
