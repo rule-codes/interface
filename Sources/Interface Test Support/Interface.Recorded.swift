@@ -6,12 +6,17 @@ extension Interface {
         internal let base: Root
 
         @usableFromInline
-        internal let recording: Interface.Recording<Root.Call>
+        internal let record: @Sendable (Root.Call) -> Void
+
+        @inlinable
+        public init(_ base: Root, record: @escaping @Sendable (Root.Call) -> Void) {
+            self.base = base
+            self.record = record
+        }
 
         @inlinable
         public init(_ base: Root, in recording: Interface.Recording<Root.Call>) {
-            self.base = base
-            self.recording = recording
+            self.init(base) { recording.record($0) }
         }
     }
 }
@@ -23,7 +28,7 @@ extension Interface.Recorded: Interface.Answer {
         _ input: O.Input,
         at path: Interface.Path<Root, O.Owner>
     ) throws(O.Failure) -> O.Output {
-        recording.record(path.call(O.self, input))
+        record(path.call(O.self, input))
         return try O.run(path.child(of: base), input)
     }
 
@@ -33,7 +38,7 @@ extension Interface.Recorded: Interface.Answer {
         _ input: O.Input,
         at path: Interface.Path<Root, O.Owner>
     ) async throws(O.Failure) -> O.Output {
-        recording.record(path.call(O.self, input))
+        record(path.call(O.self, input))
         return try await O.run(path.child(of: base), input)
     }
 }

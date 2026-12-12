@@ -1,4 +1,5 @@
 import Interface
+import Interface_Answers
 import Interface_Test_Support
 import Synchronization
 import Testing
@@ -97,9 +98,7 @@ extension Shop.Orders.PlaceItem: Priced { static var price: Int { 3 } }
 extension Shop.Orders.PlaceRush: Priced { static var price: Int { 7 } }
 extension Shop.Desk.Total: Priced { static var price: Int { 11 } }
 
-private protocol Pricing {
-    associatedtype Owner: Interface.Structured
-    associatedtype Functions
+private protocol Pricing: Interface.List.Operations {
     static var prices: [String: Int] { get }
     static func functions<Root>(
         at path: Interface.Path<Root, Owner>,
@@ -108,7 +107,6 @@ private protocol Pricing {
 }
 
 extension Interface.Empty: Pricing where Owner: Interface.Structured {
-    typealias Functions = Void
     static var prices: [String: Int] { [:] }
     static func functions<Root>(
         at path: Interface.Path<Root, Owner>,
@@ -117,8 +115,6 @@ extension Interface.Empty: Pricing where Owner: Interface.Structured {
 }
 
 extension Interface.Cons: Pricing where Head: Priced, Tail: Pricing, Tail.Owner == Head.Owner {
-    typealias Owner = Head.Owner
-    typealias Functions = (Head.Function, Tail.Functions)
     static var prices: [String: Int] { Tail.prices.merging([Head.name: Head.price]) { first, _ in first } }
     static func functions<Root>(
         at path: Interface.Path<Root, Head.Owner>,
@@ -134,9 +130,7 @@ extension Interface.Cons: Pricing where Head: Priced, Tail: Pricing, Tail.Owner 
     }
 }
 
-private protocol Branching {
-    associatedtype Parent: Interface.Structured
-    associatedtype Children
+private protocol Branching: Interface.List.Members {
     static func children<Root>(
         at path: Interface.Path<Root, Parent>,
         in recording: Interface.Recording<Root.Call>
@@ -144,8 +138,6 @@ private protocol Branching {
 }
 
 extension Interface.Empty: Branching where Owner: Interface.Structured {
-    typealias Parent = Owner
-    typealias Children = Void
     static func children<Root>(
         at path: Interface.Path<Root, Owner>,
         in recording: Interface.Recording<Root.Call>
@@ -156,16 +148,10 @@ extension Interface.Cons: Branching
 where
     Head: Interface.Member,
     Head.Value.Structure.Operations: Pricing,
-    Head.Value.Structure.Operations.Owner == Head.Value,
-    Head.Value.Structure.Operations.Functions == Head.Value.Structure.Functions,
     Head.Value.Structure.Members: Branching,
-    Head.Value.Structure.Members.Parent == Head.Value,
-    Head.Value.Structure.Members.Children == Head.Value.Structure.Children,
     Tail: Branching,
     Tail.Parent == Head.Owner
 {
-    typealias Parent = Head.Owner
-    typealias Children = (Head.Value, Tail.Children)
     static func children<Root>(
         at path: Interface.Path<Root, Head.Owner>,
         in recording: Interface.Recording<Root.Call>
@@ -190,11 +176,7 @@ private func priced<Owner: Interface.Structured>(_: Owner.Type, in recording: In
 where
     Owner.Call: Copyable & Sendable,
     Owner.Structure.Operations: Pricing,
-    Owner.Structure.Operations.Owner == Owner,
-    Owner.Structure.Operations.Functions == Owner.Structure.Functions,
-    Owner.Structure.Members: Branching,
-    Owner.Structure.Members.Parent == Owner,
-    Owner.Structure.Members.Children == Owner.Structure.Children
+    Owner.Structure.Members: Branching
 {
     Owner(
         functions: Owner.Structure.Operations.functions(at: .root, in: recording),

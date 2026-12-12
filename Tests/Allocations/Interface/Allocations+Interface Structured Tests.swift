@@ -1,6 +1,7 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Interface
+    import Interface_Answers
     import Testing
 
     extension Allocations {

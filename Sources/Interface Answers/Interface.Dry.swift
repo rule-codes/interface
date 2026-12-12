@@ -1,3 +1,5 @@
+public import Interface
+
 extension Interface {
     public struct Dry<Root: Interface.Structured & Sendable>: Sendable {
         @usableFromInline

@@ -48,12 +48,12 @@ import Testing
 @Test private func `coordinate replacement preserves siblings for pure and mixed products`() {
     var group = Group(first: .init { $0.value }, second: .init { _ in false })
     let original = group
-    group[keyPath: Group.Structure.first.path] = .init { _ in nil }
+    group = Group.Structure.first.value.set(group, .init { _ in nil })
     #expect(original.first(true) == true)
     #expect(group.first(true) == nil)
     #expect(Group(group.product).second(true) == false)
     var mixed = Mixed(text: { $0.value }, first: .init { $0.value })
-    mixed[keyPath: Mixed.Structure.first.path] = .init { _ in nil }
+    mixed = Mixed.Structure.first.value.set(mixed, .init { _ in nil })
     #expect(mixed.first(true) == nil)
     #expect(mixed.text("retained") == "retained")
 }

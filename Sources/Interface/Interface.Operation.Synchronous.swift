@@ -1,8 +1,8 @@
-extension Interface.Operation {
-    public protocol Synchronous: Answerable where Input: Copyable {
-        static func function(_ body: @escaping @Sendable (Input) throws(Failure) -> Output) -> Function
+public import Operation
 
-        static func run(_ owner: Owner, _ input: Input) throws(Failure) -> Output
+extension Interface.Operation {
+    public protocol Synchronous: Answerable, Operation::Operation.Synchronous where Input: Copyable {
+        static func function(_ body: @escaping @Sendable (Input) throws(Failure) -> Output) -> Function
     }
 }
 

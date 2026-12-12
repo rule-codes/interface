@@ -15,7 +15,7 @@ let package = Package(
     products: [
         .library(name: "Interface", targets: ["Interface"]),
         .library(name: "Interface Test Support", targets: ["Interface Test Support"]),
-        .library(name: "Interface Walk", targets: ["Interface Walk"]),
+        .library(name: "Interface Answers", targets: ["Interface Answers"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
@@ -54,6 +54,7 @@ let package = Package(
                 .product(name: "Optic Case Macro", package: "optic"),
                 .product(name: "Coproduct Eliminator", package: "coproduct"),
                 .product(name: "Optic Fold Macro", package: "optic"),
+                .product(name: "Operation", package: "operation"),
                 .product(name: "Operation Macro", package: "operation"),
                 .product(name: "Optic", package: "optic"),
                 .product(name: "Optic Prism Macro", package: "optic"),
@@ -67,10 +68,9 @@ let package = Package(
             ]
         ),
         .target(
-            name: "Interface Walk",
+            name: "Interface Answers",
             dependencies: [
-                .target(name: "Interface"),
-                .product(name: "Either", package: "either"),
+                .target(name: "Interface")
             ]
         ),
         .testTarget(
@@ -78,7 +78,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Interface"),
                 .target(name: "Interface Test Support"),
-                .target(name: "Interface Walk"),
+                .target(name: "Interface Answers"),
                 .product(name: "Either", package: "either"),
                 .target(name: "Interface Macro Plugin"),
                 .product(name: "SwiftParser", package: "swift-syntax"),

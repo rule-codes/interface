@@ -1,3 +1,5 @@
+public import Interface
+
 extension Interface.Logged {
     public struct Entry: Sendable {
         public let interface: [String]

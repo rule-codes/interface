@@ -1,22 +1,20 @@
+public import Optic
+
 extension Interface {
     public struct Path<Root: Interface.Structured, Leaf: Interface.Structured>: Sendable {
         public let names: [String]
+        public let value: Optic<Root, Root, Leaf, Leaf>.Lens.Sendable
+        public let calls: Optic<Root.Call, Root.Call, Leaf.Call, Leaf.Call>.Prism.Sendable
 
-        @usableFromInline
-        internal let project: @Sendable (Root) -> Leaf
-
-        @usableFromInline
-        internal let inject: @Sendable (consuming Leaf.Call) -> Root.Call
-
-        @usableFromInline
-        internal init(
+        @inlinable
+        public init(
             names: [String],
-            project: @escaping @Sendable (Root) -> Leaf,
-            inject: @escaping @Sendable (consuming Leaf.Call) -> Root.Call
+            value: Optic<Root, Root, Leaf, Leaf>.Lens.Sendable,
+            calls: Optic<Root.Call, Root.Call, Leaf.Call, Leaf.Call>.Prism.Sendable
         ) {
             self.names = names
-            self.project = project
-            self.inject = inject
+            self.value = value
+            self.calls = calls
         }
     }
 }
@@ -24,7 +22,7 @@ extension Interface {
 extension Interface.Path where Root == Leaf {
     @inlinable
     public static var root: Self {
-        Self(names: [], project: { $0 }, inject: { $0 })
+        Self(names: [], value: .identity, calls: .identity)
     }
 }
 
@@ -33,23 +31,37 @@ extension Interface.Path {
     public func appending<Member: Interface.Member>(
         _ member: Member.Type
     ) -> Interface.Path<Root, Member.Value> where Member.Owner == Leaf {
-        let project = self.project
-        let inject = self.inject
-        return Interface.Path<Root, Member.Value>(
+        Interface.Path<Root, Member.Value>(
             names: names + [Member.name],
-            project: { project($0)[keyPath: Member.path] },
-            inject: { inject(Member.call($0)) }
+            value: value.appending(Member.value),
+            calls: calls.appending(Member.calls)
+        )
+    }
+
+    @inlinable
+    public func appending<Next>(
+        _ next: Interface.Path<Leaf, Next>
+    ) -> Interface.Path<Root, Next> {
+        Interface.Path<Root, Next>(
+            names: names + next.names,
+            value: value.appending(next.value),
+            calls: calls.appending(next.calls)
         )
     }
 
     @inlinable
     public func child(of root: Root) -> Leaf {
-        project(root)
+        value.get(root)
+    }
+
+    @inlinable
+    public func replacing(_ leaf: Leaf, in root: Root) -> Root {
+        value.set(root, leaf)
     }
 
     @inlinable
     public func call(_ call: consuming Leaf.Call) -> Root.Call {
-        inject(call)
+        calls.embed(call)
     }
 
     @inlinable
@@ -57,6 +69,17 @@ extension Interface.Path {
         _ operation: O.Type,
         _ input: consuming O.Input
     ) -> Root.Call where O.Owner == Leaf {
-        inject(O.call(input))
+        calls.embed(O.call(input))
+    }
+
+    @inlinable
+    public func input<O: Interface.Operation.Declared>(
+        of operation: O.Type,
+        from call: consuming Root.Call
+    ) -> O.Input? where O.Owner == Leaf {
+        switch calls.extract(call) {
+        case .none: nil
+        case .some(let call): O.input(from: call)
+        }
     }
 }

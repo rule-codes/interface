@@ -1,9 +1,11 @@
+public import Operation
+
 extension Interface {
     public protocol Structured: SendableMetatype {
-        associatedtype Call: ~Copyable
+        associatedtype Call: ~Copyable, Operation::Operation.Coproduct where Call.Owner == Self
         associatedtype Structure: Interface.Table where Structure.Owner == Self
 
-        init(functions: Structure.Functions, children: Structure.Children)
+        init(functions: Structure.Operations.Functions, children: Structure.Members.Children)
     }
 }
 
@@ -12,11 +14,7 @@ extension Interface.Structured {
     where
         Answer.Root == Self,
         Structure.Operations: Interface.Answered.Operations,
-        Structure.Operations.Owner == Self,
-        Structure.Operations.Functions == Structure.Functions,
-        Structure.Members: Interface.Answered.Members,
-        Structure.Members.Parent == Self,
-        Structure.Members.Children == Structure.Children
+        Structure.Members: Interface.Answered.Members
     {
         self.init(answering: answer, at: .root)
     }
@@ -24,11 +22,7 @@ extension Interface.Structured {
     public init<Answer: Interface.Answer>(answering answer: Answer, at path: Interface.Path<Answer.Root, Self>)
     where
         Structure.Operations: Interface.Answered.Operations,
-        Structure.Operations.Owner == Self,
-        Structure.Operations.Functions == Structure.Functions,
-        Structure.Members: Interface.Answered.Members,
-        Structure.Members.Parent == Self,
-        Structure.Members.Children == Structure.Children
+        Structure.Members: Interface.Answered.Members
     {
         self.init(
             functions: Structure.Operations.functions(answering: answer, at: path),

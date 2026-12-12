@@ -4,7 +4,7 @@ import Interface_Test_Support
 import Source
 import Testing
 
-private enum Failure: Interface.Unimplemented.Representable, Equatable {
+private enum Failure: Interface.Unimplemented.Carrier, Equatable {
     case missing(String)
 
     static func unimplemented(_ error: Interface.Unimplemented.Error) -> Self { .missing(error.operation) }

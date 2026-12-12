@@ -1,4 +1,5 @@
 import Interface
+import Operation
 import Testing
 
 @Interface private struct StructureLeaf: StructureLeaf.Interface {
@@ -11,7 +12,7 @@ import Testing
 
 @Test func `interface coordinates preserve labels and project the original implementation`() {
     let domain = StructureOwner(differentlyNamed: StructureLeaf { $0.value + 1 })
-    let child: StructureLeaf = domain[keyPath: StructureOwner.Structure.differentlyNamed.path]
+    let child: StructureLeaf = StructureOwner.Structure.differentlyNamed.value.get(domain)
     #expect(child(41) == 42)
 }
 
@@ -62,11 +63,11 @@ private protocol Told {
     static var told: String { get }
 }
 
-extension Interface.Operation.Return.Nothing: Told {
+extension Operation::Operation.Return.Nothing: Told {
     static var told: String { "nothing" }
 }
 
-extension Interface.Operation.Return.Value: Told {
+extension Operation::Operation.Return.Value: Told {
     static var told: String { "\(Output.self)" }
 }
 

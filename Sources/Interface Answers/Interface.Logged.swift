@@ -1,3 +1,5 @@
+public import Interface
+
 extension Interface {
     public struct Logged<Root: Interface.Structured & Sendable>: Sendable {
         @usableFromInline

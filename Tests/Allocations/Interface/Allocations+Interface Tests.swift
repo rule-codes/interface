@@ -7,7 +7,7 @@
     import Text
 
     extension Allocations {
-        struct Failure: Interface.Unimplemented.Representable {
+        struct Failure: Interface.Unimplemented.Carrier {
             let error: Interface.Unimplemented.Error
 
             static func unimplemented(_ error: Interface.Unimplemented.Error) -> Self {

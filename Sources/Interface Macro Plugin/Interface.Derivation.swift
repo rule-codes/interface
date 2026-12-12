@@ -111,6 +111,7 @@ extension Interface.Derivation {
             conformances: { symbol in
                 let effect = symbol.signature.effects?.asyncSpecifier == nil ? "Synchronous" : "Asynchronous"
                 return ["Operation::Operation.Composed", "Interface::Interface.Operation.Declared"]
+                    + (symbol.signature.effects?.asyncSpecifier == nil ? ["Operation::Operation.Synchronous"] : [])
                     + (symbol.transfers ? [] : ["Interface::Interface.Operation.\(effect)"])
             }
         ) { symbol in
@@ -129,7 +130,7 @@ extension Interface.Derivation {
                             \(symbol.signature.isVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.case)(input)
                         }
                         \(access)typealias Function = \(functions[symbol.case] ?? "Swift.Never")
-                        \(access)typealias Returned = Interface::Interface.Operation.Return.\(symbol.signature.isVoid ? "Nothing" : "Value<Output>")
+                        \(access)typealias Returned = Operation::Operation.Return.\(symbol.signature.isVoid ? "Nothing" : "Value<Output>")
                         \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(symbol.case))) }
                         \(symbol.transfers ? "" : "\(access)static func function(_ body: @escaping @Sendable (Input)\(Self.effects(of: symbol)) -> Output) -> Function { body }")
                         """
@@ -154,13 +155,26 @@ extension Interface.Derivation {
                 \(access)typealias Owner = \(owner)
                 \(access)typealias Value = \(child.domain.trimmedDescription)
                 \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(child.name.text))) }
-                \(access)static var path: Swift.WritableKeyPath<Owner, Value> { \\.\(child.name.trimmedDescription) }
-                \(access)static func call(_ call: consuming \(child.call.trimmedDescription)) -> \(owner).Call { .\(child.name.trimmedDescription)(call) }
-                \(access)static func call(from call: consuming \(owner).Call) -> \(child.call.trimmedDescription)? {
-                    switch consume call {
-                    case let .\(child.name.trimmedDescription)(child): return child
-                    \(signature.symbols.isEmpty && signature.children.count == 1 ? "" : "default: return nil")
-                    }
+                \(access)static var value: Optic::Optic<Owner, Owner, Value, Value>.Lens.Sendable {
+                    .init(
+                        get: { (owner: Owner) -> Value in owner.\(child.name.trimmedDescription) },
+                        set: { (owner: Owner, value: Value) -> Owner in
+                            var owner = owner
+                            owner.\(child.name.trimmedDescription) = value
+                            return owner
+                        }
+                    )
+                }
+                \(access)static var calls: Optic::Optic<\(owner).Call, \(owner).Call, \(child.call.trimmedDescription), \(child.call.trimmedDescription)>.Prism.Sendable {
+                    .init(
+                        embed: { (call: consuming \(child.call.trimmedDescription)) -> \(owner).Call in .\(child.name.trimmedDescription)(call) },
+                        extract: { (call: consuming \(owner).Call) -> \(child.call.trimmedDescription)? in
+                            switch consume call {
+                            case let .\(child.name.trimmedDescription)(child): return child
+                            \(signature.symbols.isEmpty && signature.children.count == 1 ? "" : "default: return nil")
+                            }
+                        }
+                    )
                 }
             }
             """
@@ -195,15 +209,13 @@ extension Interface.Derivation {
                         \(access)typealias Owner = \(owner)
                         \(access)typealias Operations = \(operations)
                         \(access)typealias Members = \(members)
-                        \(access)typealias Functions = \(functions)
-                        \(access)typealias Children = \(values)
                     \(children)
                     }
                     """
             ),
             DeclSyntax(
                 stringLiteral: """
-                    \(access)init(functions _functions: Structure.Functions, children _children: Structure.Children) {
+                    \(access)init(functions _functions: \(functions), children _children: \(values)) {
                         \(bindings.joined(separator: "\n"))
                         self.product = \(construction)
                     }
