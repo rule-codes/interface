@@ -21,6 +21,23 @@ extension Interface.Unimplemented {
 
 extension Interface.Unimplemented.Error: CustomStringConvertible {
     public var description: String {
-        "\(interface).\(operation) is not implemented (created at \(location))"
+        let line = "\(location.line)"
+        let column = "\(location.column)"
+        var text = ""
+        text.reserveCapacity(
+            interface.utf8.count + operation.utf8.count + location.file.id.utf8.count
+                + line.utf8.count + column.utf8.count + 35
+        )
+        text += interface
+        text += "."
+        text += operation
+        text += " is not implemented (created at "
+        text += location.file.id
+        text += ":"
+        text += line
+        text += ":"
+        text += column
+        text += ")"
+        return text
     }
 }
