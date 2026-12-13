@@ -19,7 +19,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
-        .package(url: "https://github.com/rule-codes/functor", branch: "main"),
+        .package(url: "https://github.com/rule-codes/functor", branch: "main", traits: ["Finite"]),
         .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
