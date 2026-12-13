@@ -4,6 +4,8 @@ public import Synchronization
 extension Interface {
 
     public final class Recording<Args: Sendable>: Sendable {
+        // swift-linter:disable:next lock without reason
+        // REASON: witness closures record synchronously, on any thread, outside any actor.
         @usableFromInline
         internal let _calls: Mutex<[Args]>
 
