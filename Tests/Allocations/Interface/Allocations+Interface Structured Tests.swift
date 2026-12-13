@@ -59,7 +59,9 @@
         func `Interface Logged answer async makes one allocation of the driver`() async {
             // CEILING: The counting driver makes one allocation when it runs an async call; the synchronous answer makes none.
             await Self.record("Interface.Logged.answer(_:_:at:)", expected: 1) {
-                Benchmark.consume(try? await Self.logged.answer(Bank.Vault.Deposit.self, .init(1), at: Self.path))
+                do {
+                    Benchmark.consume(try await Self.logged.answer(Bank.Vault.Deposit.self, .init(1), at: Self.path))
+                } catch {}
             }
         }
 
@@ -97,7 +99,9 @@
         func `Interface Dry answer async makes one allocation of the driver`() async {
             // CEILING: The counting driver makes one allocation when it runs an async call; the synchronous answer makes none.
             await Self.record("Interface.Dry.answer(_:_:at:)", expected: 1) {
-                Benchmark.consume(try? await Self.dry.answer(Bank.Vault.Deposit.self, .init(1), at: Self.path))
+                do {
+                    Benchmark.consume(try await Self.dry.answer(Bank.Vault.Deposit.self, .init(1), at: Self.path))
+                } catch {}
             }
         }
 

@@ -146,7 +146,7 @@ extension Interface.Laws {
         O: Interface.Operation.Declared
     >(
         _ first: (Base) -> Middle,
-        _ second: (Middle) -> Upper,
+        then second: (Middle) -> Upper,
         _: O.Type,
         _ input: O.Input,
         at path: Interface.Path<Upper, O.Owner>,

@@ -81,7 +81,7 @@ Class: atom.
 
 ## Laws
 
-- `Interface.Laws.composite(_:_:_:_:at:on:)`
+- `Interface.Laws.composite(_:then:_:_:at:on:)`
 - `Interface.Laws.forward(_:_:at:as:)`
 - `Interface.Laws.member(_:_:)`
 - `Interface.Laws.path(_:_:_:)`

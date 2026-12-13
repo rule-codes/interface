@@ -75,7 +75,7 @@ extension Shop.Counter {
 }
 
 @Suite
-struct `Operation Data Tests` {
+struct `Name Tests` {
     @Test
     func `an operation gives its name`() {
         #expect(Shop.Stock.Count.name == "count")

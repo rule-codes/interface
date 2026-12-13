@@ -99,7 +99,7 @@ extension Interface.Derivation {
     ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let owner = signature.owner.trimmedDescription
         let functions: [String: String]
-        do {
+        do throws(Algebra.Shape.Failure) {
             functions = Dictionary(try model.analysis.storage().fields.map { ($0.name, $0.type) }) { first, _ in first }
         } catch {
             throw Algebra.Shape.Failure(String(describing: error))
@@ -113,30 +113,31 @@ extension Interface.Derivation {
                 return ["Operation::Operation.Composed", "Interface::Interface.Operation.Declared"]
                     + (symbol.signature.effects?.asyncSpecifier == nil ? ["Operation::Operation.Synchronous"] : [])
                     + (symbol.transfers ? [] : ["Interface::Interface.Operation.\(effect)"])
-            }
-        ) { symbol in
-            [
-                DeclSyntax(
-                    stringLiteral: """
-                        \(access)typealias Call = \(owner).Call
-                        \(access)static func call(_ input: consuming Input) -> Call { .\(symbol.case)(input) }
-                        \(access)static func input(from call: consuming Call) -> Input? {
-                            switch consume call {
-                            case let .\(symbol.case)(application): return application.consume()
-                            \(signature.symbols.count == 1 && signature.children.isEmpty ? "" : "default: return nil")
+            },
+            members: { symbol in
+                [
+                    DeclSyntax(
+                        stringLiteral: """
+                            \(access)typealias Call = \(owner).Call
+                            \(access)static func call(_ input: consuming Input) -> Call { .\(symbol.case)(input) }
+                            \(access)static func input(from call: consuming Call) -> Input? {
+                                switch consume call {
+                                case let .\(symbol.case)(application): return application.consume()
+                                \(signature.symbols.count == 1 && signature.children.isEmpty ? "" : "default: return nil")
+                                }
                             }
-                        }
-                        \(access)static func run(_ owner: \(owner), _ input: consuming Input)\(symbol.effects) -> Output {
-                            \(symbol.signature.isVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.case)(input)
-                        }
-                        \(access)typealias Function = \(functions[symbol.case] ?? "Swift.Never")
-                        \(access)typealias Returned = Operation::Operation.Return.\(symbol.signature.isVoid ? "Nothing" : "Value<Output>")
-                        \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(symbol.case))) }
-                        \(symbol.transfers ? "" : "\(access)static func function(_ body: @escaping @Sendable (Input)\(Self.effects(of: symbol)) -> Output) -> Function { body }")
-                        """
-                )
-            ]
-        }
+                            \(access)static func run(_ owner: \(owner), _ input: consuming Input)\(symbol.effects) -> Output {
+                                \(symbol.signature.isVoid ? "" : "return ")\(symbol.prefix)owner.product.\(symbol.case)(input)
+                            }
+                            \(access)typealias Function = \(functions[symbol.case] ?? "Swift.Never")
+                            \(access)typealias Returned = Operation::Operation.Return.\(symbol.signature.isVoid ? "Nothing" : "Value<Output>")
+                            \(access)static var name: Swift.String { \(String(reflecting: Self.spelled(symbol.case))) }
+                            \(symbol.transfers ? "" : "\(access)static func function(_ body: @escaping @Sendable (Input)\(Self.effects(of: symbol)) -> Output) -> Function { body }")
+                            """
+                    )
+                ]
+            }
+        )
     }
 
     private static func effects(of symbol: Operation.Analysis.Symbol) -> String {
@@ -189,7 +190,7 @@ extension Interface.Derivation {
         let functions = signature.symbols.reversed().reduce("Swift.Void") { "(\(owner).\($1.name).Function, \($0))" }
         let values = signature.children.reversed().reduce("Swift.Void") { "(\($1.domain.trimmedDescription), \($0))" }
         let construction: String
-        do {
+        do throws(Algebra.Shape.Failure) {
             let record = try model.analysis.storage()
             construction = try record.constructing("Product", from: .product(record.fields.map { .value($0.binding) }))
         } catch {

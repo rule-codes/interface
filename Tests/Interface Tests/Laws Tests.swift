@@ -90,7 +90,7 @@ struct `Laws Tests` {
         #expect(
             await Interface.Laws.composite(
                 Shop.Desk.over,
-                Shop.Desk.doubled,
+                then: Shop.Desk.doubled,
                 Shop.Desk.Total.self,
                 .init(),
                 at: .root,
