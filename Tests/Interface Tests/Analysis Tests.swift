@@ -31,7 +31,7 @@ func `an interface reads its operations as symbols and its getters as children`(
 
     #expect(signature.diagnostics.isEmpty)
     #expect(signature.symbols.map(\.name) == ["Transform", "Combine"])
-    #expect(signature.product.functionCoordinates.map(\.name.text) == ["transform", "combine"])
+    #expect(signature.product.functions.map(\.name.text) == ["transform", "combine"])
     #expect(transform.inputs.map(\.type.trimmedDescription) == ["[Domain.Input]"])
     #expect(transform.output.trimmedDescription == "Result<Domain.Output, Domain.Failure>")
     #expect(transform.failure.trimmedDescription == "Domain.Failure")

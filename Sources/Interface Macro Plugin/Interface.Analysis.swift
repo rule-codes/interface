@@ -36,7 +36,7 @@ extension Interface {
                 reasons.append("inherited protocols are not a closed finite signature")
             }
             var domains: [String: TypeSyntax] = [:]
-            for coordinate in product.associatedTypeCoordinates {
+            for coordinate in product.associatedTypes {
                 guard let domain = Self.domain(of: coordinate) else {
                     reasons.append("`\(coordinate.declaration.trimmedDescription)` does not name a child semantic protocol")
                     continue
@@ -46,7 +46,7 @@ extension Interface {
 
             var usedDomains: Set<String> = []
             var recognizedChildren: [Child] = []
-            for property in product.propertyCoordinates {
+            for property in product.properties {
                 if let associated = property.type.as(IdentifierTypeSyntax.self),
                     associated.moduleSelector == nil,
                     associated.genericArgumentClause == nil,
@@ -58,7 +58,7 @@ extension Interface {
                     recognizedChildren.append(Child(declaration: property.declaration, name: property.name, domain: property.type.trimmed))
                 }
             }
-            for coordinate in product.associatedTypeCoordinates where !usedDomains.contains(coordinate.name.text) {
+            for coordinate in product.associatedTypes where !usedDomains.contains(coordinate.name.text) {
                 reasons.append("`\(coordinate.name.text)` has no getter coordinate")
             }
             children = recognizedChildren

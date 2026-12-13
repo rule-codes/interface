@@ -31,12 +31,12 @@ extension Interface.Derivation {
 
     private static func direct(_ signature: Interface.Analysis, sendable: Bool) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let access = signature.product.access.map { "\($0.name.text) " } ?? ""
-        let functions = signature.product.functionCoordinates
+        let functions = signature.product.functions
         let requirements =
             functions.map(\.declaration.trimmedDescription)
             + signature.children.map { "var \($0.name.text): \($0.domain.trimmedDescription) { get }" }
         let model = Self.model(requirements, access: access, sendable: sendable)
-        let primaries = model.analysis.functionCoordinates.filter { $0.name.text == "callAsFunction" }
+        let primaries = model.analysis.functions.filter { $0.name.text == "callAsFunction" }
         let calls = functions.map { function -> String in
             let arguments = function.parameters.map { parameter in
                 let first = parameter.declaration.firstName
