@@ -36,7 +36,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Operation Syntax", package: "operation"),
                 .product(name: "Product Syntax", package: "product"),
-                .product(name: "Algebra Shape Macro Support", package: "algebra"),
+                .product(name: "Algebra Shape Syntax", package: "algebra"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
