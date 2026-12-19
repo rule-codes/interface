@@ -1,1 +1,1 @@
-enum Interface {}
+public enum Interface {}

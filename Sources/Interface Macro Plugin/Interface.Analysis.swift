@@ -4,15 +4,15 @@ import Product_Syntax
 import SwiftSyntax
 
 extension Interface {
-    struct Analysis {
+    public struct Analysis {
         let declaration: ProtocolDeclSyntax
         let owner: TypeSyntax
-        let product: Algebra.Shape.Syntax.Requirements
+        public let product: Algebra.Shape.Syntax.Requirements
         let operations: Operation.Analysis
-        let children: [Child]
-        let diagnostics: [String]
+        public let children: [Child]
+        public let diagnostics: [String]
 
-        init(
+        public init(
             declaration: ProtocolDeclSyntax,
             owner: TypeSyntax,
             form: Interface.Form = .reified
@@ -81,7 +81,7 @@ extension Interface.Analysis {
         }
     }
 
-    var symbols: [Operation.Analysis.Symbol] { operations.symbols }
+    public var symbols: [Operation.Analysis.Symbol] { operations.symbols }
 
     var run: Operation.Analysis.Symbol? { symbols.first { $0.isPrimary && $0.variant == nil } }
 

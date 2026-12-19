@@ -2,7 +2,7 @@ import SwiftSyntax
 import SwiftSyntaxMacros
 
 extension Interface {
-    enum Form {
+    public enum Form {
         case reified
         case direct
     }

@@ -1,10 +1,10 @@
 import SwiftSyntax
 
 extension Interface.Analysis {
-    struct Child {
+    public struct Child {
         let declaration: VariableDeclSyntax
-        let name: TokenSyntax
-        let domain: TypeSyntax
+        public let name: TokenSyntax
+        public let domain: TypeSyntax
     }
 }
 

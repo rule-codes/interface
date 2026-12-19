@@ -1,11 +1,10 @@
 import Algebra_Shape_Syntax
+import Interface_Macro_Plugin
 import Operation_Syntax
 import Product_Syntax
 import SwiftParser
 import SwiftSyntax
 import Testing
-
-@testable import Interface_Macro_Plugin
 
 @Test
 func `an interface reads its operations as symbols and its getters as children`() throws {
