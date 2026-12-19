@@ -16,8 +16,6 @@ import Testing
     #expect(child(41) == 42)
 }
 
-// swift-linter:disable:next untyped throws
-// REASON: Operation.Operable.run, which this generic helper calls, is declared async throws
 private func invokePrimary<Domain: Interface.Primary>(_ domain: Domain, _ input: consuming Domain.Primary.Input) async throws -> Domain.Primary.Output {
     try await Domain.Primary.run(domain, input)
 }
