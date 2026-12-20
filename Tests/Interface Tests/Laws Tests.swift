@@ -1,5 +1,6 @@
 import Interface
 import Interface_Test_Support
+import Operation
 import Testing
 
 extension Shop.Desk {
@@ -10,6 +11,23 @@ extension Shop.Desk {
             },
             orders: counter.orders
         )
+    }
+
+    fileprivate static func total() -> Operation.Program<Shop.Counter.Call, Int, Shop.Failure> {
+        let root = Interface::Interface.Path<Shop.Counter, Shop.Counter>.root
+        return .call(root.appending(Shop.Counter.Structure.stock.self), Shop.Stock.Count.self, .init(of: "pen")) { count in
+            do throws(Shop.Failure) {
+                let count = try count()
+                return .call(root.appending(Shop.Counter.Structure.orders.self), Shop.Orders.PlaceRush.self, .init(rush: .init(name: "pen")))
+                    .map { count + $0 }
+            } catch {
+                return .failed(error)
+            }
+        }
+    }
+
+    fileprivate static func programmed(_ counter: Shop.Counter) -> Self {
+        Self(total: { _ throws(Shop.Failure) in try await total().run(on: counter) }, orders: counter.orders)
     }
 
     fileprivate static func doubled(_ desk: Shop.Desk) -> Self {
@@ -43,7 +61,7 @@ struct `Laws Tests` {
 
     @Test
     func `appending paths is associative, on names and on calls`() {
-        let root = Interface.Path<Shop.Counter, Shop.Counter>.root
+        let root = Interface::Interface.Path<Shop.Counter, Shop.Counter>.root
         let leaf = Interface.Path<Shop.Counter, Shop.Counter>.root.appending(Shop.Counter.Structure.orders.self)
         #expect(Interface.Laws.associative(root, leaf, Shop.Orders.PlaceRush.self, .init(rush: pen)))
     }
@@ -83,6 +101,25 @@ struct `Laws Tests` {
                 as: [.orders(.placeRush(rush: pen))]
             )
         )
+    }
+
+    @Test
+    func `a program of calls of children runs the calls it names, in order, and answers as the map it replaces`() async throws {
+        var trace: [Shop.Counter.Call] = []
+        let total = try await Shop.Desk.total().run(on: .holding(["pen"])) { trace.append($0) }
+        #expect(total == 2)
+        #expect(trace == [.stock(.count(of: "pen")), .orders(.placeRush(rush: pen))])
+        #expect(
+            await Interface.Laws.traces(
+                Shop.Desk.programmed,
+                Shop.Desk.Total.self,
+                .init(),
+                at: .root,
+                on: .holding(["pen"]),
+                as: [.stock(.count(of: "pen")), .orders(.placeRush(rush: pen))]
+            )
+        )
+        await #expect(throws: Shop.Failure.missing) { try await Shop.Desk.programmed(.holding([])).total() }
     }
 
     @Test
