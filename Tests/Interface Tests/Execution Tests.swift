@@ -8,7 +8,7 @@ import Testing
     }
 }
 
-@Test private func `typed execution and coproduct elimination agree with direct invocation`() async throws {
+@Test(.timeLimit(.minutes(1))) private func `typed execution and coproduct elimination agree with direct invocation`() async throws {
     let domain = Answers(truth: { $0.value }, text: { $0.value.uppercased() })
     let truth = await Answers.Truth.Application(.init(false)).run(on: domain)
     #expect(truth == domain.truth(false))
@@ -24,7 +24,7 @@ import Testing
     struct Permit: ~Copyable { let value: Int }
     protocol Interface { func token(_ value: Int) -> Permit }
 }
-@Test private func `typed execution retains noncopyable results`() async throws {
+@Test(.timeLimit(.minutes(1))) private func `typed execution retains noncopyable results`() async throws {
     let owner = Resource(token: { .init(value: $0.value) })
     let answer = await Resource.Token.Application(.init(42)).run(on: owner)
     #expect(answer.value == 42)
@@ -77,7 +77,7 @@ import Testing
     }
 }
 
-@Test private func `nested dispatch preserves injection and executes exactly one operation`() async throws {
+@Test(.timeLimit(.minutes(1))) private func `nested dispatch preserves injection and executes exactly one operation`() async throws {
     actor Recorder {
         var values: [String] = []
         func append(_ value: String) { values.append(value) }

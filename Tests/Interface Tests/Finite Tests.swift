@@ -16,7 +16,7 @@ struct Finite: Finite.`Protocol` {
 private func requireCopyable<Value: Copyable>(_: Value) {}
 private func requireEscapable<Value: Escapable>(_: Value) {}
 
-@Test
+@Test(.timeLimit(.minutes(1)))
 func `one declaration derives leaves product and call coproduct`() async throws {
     let first = Finite.First.Application(.init(1))
     let second = Finite.Second.Application(.init(true))
@@ -38,7 +38,7 @@ func `one declaration derives leaves product and call coproduct`() async throws 
     requireEscapable(Finite.Call.second(true))
 }
 
-@Test
+@Test(.timeLimit(.minutes(1)))
 private func `pure elimination can return an effectful arrow without another operation enum`() async throws {
     let call = Finite.Call.second(true)
     let eliminator = Finite.Call.Eliminator<

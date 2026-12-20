@@ -191,7 +191,7 @@ struct `Table Tests` {
         #expect(prices(of: Shop.Orders.self) == ["placeItem": 3, "placeRush": 7])
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a reader builds a root and its children from what its folds give`() async throws {
         let recording = Interface.Recording<Shop.Desk.Call>()
         let desk = priced(Shop.Desk.self, in: recording)
@@ -229,7 +229,7 @@ private final class Tally: Interface.Answer {
 
 @Suite
 struct `Answer Tests` {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `one function answers every operation of an interface and of its children`() async throws {
         let tally = Tally()
         let counter = Shop.Counter(answering: tally)
@@ -244,7 +244,7 @@ struct `Answer Tests` {
         #expect(tally.names.withLock { $0 } == ["open", "stock.count", "stock.names", "orders.placeRush", "orders.placeItem"])
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a path names its interface, reaches it in a root and lifts its calls`() async throws {
         let path = Interface.Path<Shop.Counter, Shop.Counter>.root.appending(Shop.Counter.Structure.orders.self)
         let item = Shop.Item(name: "pen")
@@ -254,7 +254,7 @@ struct `Answer Tests` {
         #expect(path.call(Shop.Orders.PlaceRush.self, .init(rush: item)) == Shop.Counter.Call.orders(.placeRush(rush: item)))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a recording double records the calls of a whole root as the root's calls`() async throws {
         let recording = Interface.Recording<Shop.Counter.Call>()
         let counter = Shop.Counter(answering: Interface.Recorded(.holding(["pen"]), in: recording))
@@ -268,7 +268,7 @@ struct `Answer Tests` {
         #expect(recording.calls == [.open(), .orders(.placeItem(pen, count: 2)), .stock(.names()), .stock(.add(pen))])
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a sequence double answers each call with the next implementation and stays at the last`() async throws {
         let counter = Shop.Counter(
             answering: Interface.Sequence([Shop.Counter.holding([]), .holding(["pen"]), .holding(["pen", "pen"])])
@@ -280,7 +280,7 @@ struct `Answer Tests` {
         #expect(try await counter.stock.count(of: "pen") == 2)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a cycle double answers each call with the next implementation and starts again`() async throws {
         let counter = Shop.Counter(answering: Interface.Cycle([Shop.Counter.holding([], open: false), .holding(["pen"])]))
 
@@ -290,7 +290,7 @@ struct `Answer Tests` {
         #expect(counter.stock.names() == ["pen"])
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a logged interface tells of each call, its return and its failure, and answers as its base`() async throws {
         let entries = Mutex<[String]>([])
         let counter = Shop.Counter(
@@ -306,7 +306,7 @@ struct `Answer Tests` {
         )
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a dry run performs the calls it is told to and leaves the others to the stand-in`() async throws {
         let live = Interface.Recording<Shop.Counter.Call>()
         let asked = Interface.Recording<Shop.Counter.Call>()

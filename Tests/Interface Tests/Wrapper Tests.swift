@@ -67,7 +67,7 @@ private struct `Wrapper Tests` {
         count: { _ in 3 }
     )
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a wrapper exposes each operation as a callable property`() async throws {
         let added = try items.add(.init(value: "Blob"))
         let count = await items.count()
@@ -117,7 +117,7 @@ private struct `Wrapper Tests` {
         requireHashable(Store.Root.Call.items(.count()))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `an interface interprets its calls against the stored arrows`() async throws {
         let removed = Mutex<[Store.Item]>([])
         let items = Store.Items(
@@ -147,7 +147,7 @@ private struct `Wrapper Tests` {
         let _: Store.Items.Count.Failure.Type = Never.self
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a root stores its children and is a model of its own signature`() async throws {
         let root = Store.Root(items: items)
         let count = await root.items.count()

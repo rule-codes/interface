@@ -102,7 +102,7 @@ struct `Direct Tests` {
         #expect(bench().take(Token(value: 9)) == 9)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `an asynchronous operation keeps its typed failure and its noncopyable result`() async throws {
         let token = try await bench().ship(Parcel(weight: 3))
         #expect(token.value == 3)

@@ -20,7 +20,7 @@ import Testing
     protocol Interface { func callAsFunction(_ id: Int) async throws(CancellationError) }
 }
 
-@Test func `child embeddings are properties and preserve the canonical call`() async throws {
+@Test(.timeLimit(.minutes(1))) func `child embeddings are properties and preserve the canonical call`() async throws {
     var calls: [SendingDomain.Call] = []
     let sender = SendingDomain.Call.sending { calls.append($0) }
     let update = sender[keyPath: \.update]
@@ -39,7 +39,7 @@ import Testing
     #expect(completed && deleted)
 }
 
-@Test func `primary implementation needs no run label even beside other operations`() async throws {
+@Test(.timeLimit(.minutes(1))) func `primary implementation needs no run label even beside other operations`() async throws {
     var invoked = false
     let update = SendingUpdate({ invoked = $0.id == 3 }, complete: .init { _ in })
     try await update(3)
@@ -52,7 +52,7 @@ private enum NamedDomain {
     }
 }
 
-@Test private func `root named domain preserves its input type`() async throws {
+@Test(.timeLimit(.minutes(1))) private func `root named domain preserves its input type`() async throws {
     var value = 0
     var calls: [NamedDomain.Root.Call] = []
     NamedDomain.Root.Call.sending { calls.append($0) }(7)

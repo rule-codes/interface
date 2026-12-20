@@ -247,11 +247,13 @@ extension Interface.Derivation {
         access: String,
         sendable: Bool
     ) throws(Algebra.Shape.Failure) -> Model {
+        let symbols = Dictionary(signature.symbols.map { ($0.case, $0) }, uniquingKeysWith: { first, _ in first })
+        let children = Dictionary(signature.children.map { ($0.name.text, $0) }, uniquingKeysWith: { first, _ in first })
         let requirements = try implementation.fields.map { coordinate throws(Algebra.Shape.Failure) -> String in
-            if let symbol = signature.symbols.first(where: { $0.case == coordinate.name }) {
+            if let symbol = symbols[coordinate.name] {
                 return "func \(coordinate.name)(_ input: \(symbol.parameter(owner: owner)))\(symbol.effects) -> \(symbol.output.trimmedDescription)"
             }
-            guard let child = signature.children.first(where: { $0.name.text == coordinate.name }) else {
+            guard let child = children[coordinate.name] else {
                 throw Algebra.Shape.Failure("missing Swift representation for interface coordinate")
             }
             return "var \(coordinate.name): \(child.domain.trimmedDescription) { get }"

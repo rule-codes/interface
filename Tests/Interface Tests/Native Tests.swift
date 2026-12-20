@@ -19,7 +19,7 @@ private struct Qualified: Qualified.Interface, Swift::Sendable {
     protocol Interface { func ping() -> Bool }
 }
 
-@Test private func `qualified native sendable controls closure storage`() async {
+@Test(.timeLimit(.minutes(1))) private func `qualified native sendable controls closure storage`() async {
     let value = Qualified(ping: { _ in true })
     #expect(await Task.detached { value.ping() }.value)
 }

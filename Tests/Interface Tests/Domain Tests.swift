@@ -161,7 +161,7 @@ struct `Domain Tests` {
         }
     )
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `operation application carries its input and dependent result family`() async throws {
         let operation = Greeting.Greet.Application(
             .init(Greeting.Name(value: "Blob"))
@@ -181,7 +181,7 @@ struct `Domain Tests` {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `call directly stores its operation leaf and eliminates exhaustively`() async throws {
         let call = Greeting.Call.greet(.init(value: "Blob"))
         let eliminate = Greeting.Call.Eliminator<Greeting.Name>(
@@ -192,7 +192,7 @@ struct `Domain Tests` {
         #expect(name == .init(value: "Blob"))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `call receives canonical coproduct prisms`() async throws {
         let call = Greeting.Call.greet(.init(value: "Blob"))
 
@@ -206,7 +206,7 @@ struct `Domain Tests` {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `call carries a noncopyable input through elimination and a prism`() async throws {
         let eliminate = Linear.Call.Eliminator<Int>(
             consume: { $0.input.token.value }
@@ -228,7 +228,7 @@ struct `Domain Tests` {
         requireEscapable(Linear.Call.consume(.init(value: 43)))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `composed call carries a noncopyable child call`() async throws {
         let eliminateChild = Linear.Call.Eliminator<Int>(
             consume: { $0.input.token.value }
@@ -257,7 +257,7 @@ struct `Domain Tests` {
         )
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `derived folds lend a payload without consuming the call`() async throws {
         let greeting = Greeting.Call.greet(.init(value: "Blob"))
         var name: Greeting.Name? = nil
@@ -282,7 +282,7 @@ struct `Domain Tests` {
         #expect(seen == 2)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `derived cases pair each prism with its fold`() async throws {
         let call = Greeting.Call.greet(.init(value: "Blob"))
         var name: Greeting.Name? = nil
@@ -297,7 +297,7 @@ struct `Domain Tests` {
         #expect(composed)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `call carries a noncopyable tuple input`() async throws {
         let eliminate = Pair.Call.Eliminator<Int>(
             combine: { _ in 42 }
@@ -310,7 +310,7 @@ struct `Domain Tests` {
         #expect(try await eliminate(call) == 42)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `an owned input makes its request and call noncopyable`() async throws {
         let call = Owned.Call.consume(7)
         let eliminate = Owned.Call.Eliminator<Int>(
@@ -322,7 +322,7 @@ struct `Domain Tests` {
         #expect(try await eliminate(call) == 7)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `call snapshots a borrowed copyable input`() async throws {
         let call = Observation.Call.inspect(42)
         let copy = call
@@ -334,7 +334,7 @@ struct `Domain Tests` {
         #expect(try await eliminate(call) == 42)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a value type nested in the owner stays qualified`() async throws {
         let application = Numerals.Digit.Application(.init(.init(value: 7)))
         let _: Numerals.Numeral = application.input.digit
@@ -348,7 +348,7 @@ struct `Domain Tests` {
         #expect(try await eliminate(.digit(.init(value: 7))) == .init(value: 7))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `nested domain types remain qualified throughout syntax trees`() async throws {
         let application = Nested.Transform.Application(.init([.init()]))
         let _: Nested.Transform.Input = application.input
@@ -359,7 +359,7 @@ struct `Domain Tests` {
         let _: Nested.Transform.Failure.Type = Nested.Failure.self
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `the interface struct is the semantic client interpretation`() async throws {
         let message = await use(greeting, name: .init(value: "Blob"))
         let _: any Greeting.`Protocol` = greeting
@@ -367,7 +367,7 @@ struct `Domain Tests` {
         #expect(message == .init(value: "Hello, Blob!"))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `root interface composes child algebras and child calls`() async throws {
         let client = Example(greeting: greeting, counter: counter)
         let values = try await use(
@@ -391,7 +391,7 @@ struct `Domain Tests` {
         #expect(name == .init(value: "Blob"))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `ordinary calls preserve labels and effects`() async throws {
         let client = Example(greeting: greeting, counter: counter)
         let call = Counter.Call.increment(limit: Counter.Limit(value: 2))

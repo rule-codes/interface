@@ -1,5 +1,4 @@
 public import Interface
-public import Operation
 
 extension Interface {
     public enum Laws {}
