@@ -206,6 +206,7 @@ struct `Table Tests` {
 
 private final class Tally: Interface.Answer {
     typealias Root = Shop.Counter
+    // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
     let names = Mutex<[String]>([])
 
     func answer<O: Interface.Operation.Synchronous>(
@@ -292,6 +293,7 @@ struct `Answer Tests` {
 
     @Test(.timeLimit(.minutes(1)))
     func `a logged interface tells of each call, its return and its failure, and answers as its base`() async throws {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let entries = Mutex<[String]>([])
         let counter = Shop.Counter(
             answering: Interface.Logged(.holding(["pen"])) { entry in entries.withLock { $0.append(entry.description) } }

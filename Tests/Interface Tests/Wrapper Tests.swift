@@ -119,6 +119,7 @@ private struct `Wrapper Tests` {
 
     @Test(.timeLimit(.minutes(1)))
     func `an interface interprets its calls against the stored arrows`() async throws {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let removed = Mutex<[Store.Item]>([])
         let items = Store.Items(
             add: { $0.item.value.count },
