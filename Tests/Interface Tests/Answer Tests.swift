@@ -329,4 +329,16 @@ struct `Answer Tests` {
         #expect(live.calls == [.stock(.count(of: "pen"))])
         #expect(asked.calls == [.stock(.count(of: "pen")), .orders(.placeItem(pen, count: 2))])
     }
+
+    @Test
+    func `a forwarding answer and a dry run answer a synchronous call as the implementation they choose`() {
+        let forwarded = Shop.Counter(answering: Interface.Forward(.holding(["pen"])))
+        #expect(forwarded.stock.names() == ["pen"])
+
+        let performed = Shop.Counter(answering: Interface.Dry(.holding(["pen"]), instead: .holding(["ink"])) { _ in true })
+        #expect(performed.stock.names() == ["pen"])
+
+        let stoodIn = Shop.Counter(answering: Interface.Dry(.holding(["pen"]), instead: .holding(["ink"])) { _ in false })
+        #expect(stoodIn.stock.names() == ["ink"])
+    }
 }
