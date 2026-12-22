@@ -144,13 +144,6 @@
         }
 
         @Test
-        func `Interface Path call makes no allocation`() {
-            Self.record("Interface.Path.call(_:)", expected: 0) {
-                Benchmark.consume(Self.path.call(Bank.Vault.Call.balance(.init())))
-            }
-        }
-
-        @Test
         func `Interface Path call operation makes no allocation`() {
             Self.record("Interface.Path.call(_:_:)", expected: 0) {
                 Benchmark.consume(Self.path.call(Bank.Vault.Balance.self, .init()))

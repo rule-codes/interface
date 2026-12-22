@@ -55,16 +55,6 @@ extension Interface.Path {
     }
 
     @inlinable
-    public func replacing(_ leaf: Leaf, in root: Root) -> Root {
-        value.set(root, leaf)
-    }
-
-    @inlinable
-    public func call(_ call: consuming Leaf.Call) -> Root.Call {
-        calls.embed(call)
-    }
-
-    @inlinable
     public func call<O: Interface.Operation.Declared>(
         _ operation: O.Type,
         _ input: consuming O.Input
