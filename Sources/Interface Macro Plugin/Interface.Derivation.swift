@@ -106,8 +106,7 @@ extension Interface.Derivation {
         }
         return Operation.Derivation.peers(
             of: signature.operations,
-            inputAttributes: inputAttributes,
-            inputConformances: inputConformances,
+            input: Operation.Derivation.Input(attributes: inputAttributes, conformances: inputConformances),
             conformances: { symbol in
                 let effect = symbol.signature.effects?.asyncSpecifier == nil ? "Synchronous" : "Asynchronous"
                 return ["Operation::Operation.Composed", "Interface::Interface.Operation.Declared"]
