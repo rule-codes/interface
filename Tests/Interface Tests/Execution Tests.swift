@@ -58,6 +58,19 @@ import Testing
     #expect(mixed.text("retained") == "retained")
 }
 
+@Interface private struct Keyworded: Keyworded.Interface {
+    protocol Interface {
+        var `public`: Leaf { get }
+        func `repeat`(_ value: String) -> String
+    }
+}
+@Test(.timeLimit(.minutes(1))) private func `a child and a call named as keywords are held, called and dispatched`() async throws {
+    let owner = Keyworded(repeat: { $0.value + $0.value }, public: .init { $0.value })
+    #expect(owner.public(true) == true)
+    #expect(owner.repeat("a") == "aa")
+    try await owner(.public(.init(nil)))
+}
+
 @Interface private struct Refusing: Refusing.Interface {
     enum Refusal: Swift.Error { case refused }
     protocol Interface { func callAsFunction(_ value: Bool) throws(Refusal) -> Bool }

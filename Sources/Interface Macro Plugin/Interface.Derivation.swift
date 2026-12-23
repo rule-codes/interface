@@ -427,7 +427,7 @@ extension Interface.Derivation {
         let arms =
             leaves.map { leaf -> String in
                 """
-                \(leaf.symbol.case): { (application: consuming \(leaf.parameter)) async throws -> Void in
+                \(Algebra.Shape.Syntax.Member.unescaped(leaf.symbol.case)): { (application: consuming \(leaf.parameter)) async throws -> Void in
                     \(leaf.symbol.signature.isVoid ? "" : "_ = ")\(leaf.symbol.prefix)\(owner).\(leaf.symbol.name).run(owner, application.consume())
                 }
                 """
@@ -435,7 +435,7 @@ extension Interface.Derivation {
             + childParameters.map { entry in
                 let child = entry.child
                 return """
-                    \(child.name.text): { (call: consuming \(entry.parameter)) async throws -> Void in
+                    \(Algebra.Shape.Syntax.Member.unescaped(child.name.text)): { (call: consuming \(entry.parameter)) async throws -> Void in
                         try await \(entry.parameter).run(owner.\(child.name.text), call)
                     }
                     """
