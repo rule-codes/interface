@@ -21,7 +21,12 @@ extension Interface.Logged.Entry: CustomStringConvertible {
         switch event {
         case .called: outcome = " called"
         case .returned: outcome = " returned"
-        case .threw(let error): outcome = " threw \(error)"
+
+        #if hasFeature(Embedded)
+            case .threw: outcome = " threw"
+        #else
+            case .threw(let error): outcome = " threw \(error)"
+        #endif
         }
         var text = ""
         text.reserveCapacity(
