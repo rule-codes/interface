@@ -1,0 +1,97 @@
+#if !hasFeature(Embedded)
+    public import Source
+
+    extension Interface.Unimplemented {
+        public struct Answer<Root: Interface.Structured>: Sendable {
+            public let location: Source.Location
+
+            private let report: @Sendable (Interface.Unimplemented.Error) -> Void
+
+            public init(
+                fileID: Swift::String = #fileID,
+                filePath: Path = #filePath,
+                line: Int = #line,
+                column: Int = #column,
+                report: @escaping @Sendable (Interface.Unimplemented.Error) -> Void
+            ) {
+                self.location = Source.Location(
+                    fileID: fileID,
+                    filePath: filePath,
+                    line: Text.Line.Number(UInt(line)),
+                    column: Text.Line.Column(_unchecked: Cardinal(UInt(column)))
+                )
+                self.report = report
+            }
+        }
+    }
+
+    extension Interface.Structured
+    where
+        Structure.Operations: Interface.Answered.Operations,
+        Structure.Members: Interface.Answered.Members
+    {
+        public init(answering answer: Interface.Unimplemented.Answer<Self>) {
+            self.init(answering: answer, at: .root)
+        }
+    }
+
+    extension Interface.Unimplemented.Answer: Interface.Answer {
+        public func answer<O: Interface.Operation.Synchronous>(
+            _ operation: O.Type,
+            _ input: O.Input,
+            at path: Interface.Path<Root, O.Owner>
+        ) throws(O.Failure) -> O.Output {
+            try fallback(O.Output.self, O.Failure.self, interface: O.Owner.self, operation: O.name)
+        }
+
+        public func answer<O: Interface.Operation.Asynchronous>(
+            _ operation: O.Type,
+            _ input: O.Input,
+            at path: Interface.Path<Root, O.Owner>
+        ) async throws(O.Failure) -> O.Output {
+            try fallback(O.Output.self, O.Failure.self, interface: O.Owner.self, operation: O.name)
+        }
+
+        private func fallback<Output: ~Copyable, Failure: Swift.Error, Owner>(
+            _ output: Output.Type,
+            _ failure: Failure.Type,
+            interface: Owner.Type,
+            operation: Swift::String
+        ) throws(Failure) -> Output {
+            let error = Interface.Unimplemented.Error(
+                interface: Swift::String(describing: Owner.self),
+                operation: operation,
+                location: location
+            )
+            report(error)
+            if let empty = Self.empty(Output.self) {
+                return empty
+            }
+            if let carried = (Failure.self as? any Interface.Unimplemented.Carrier.Type)?.unimplemented(error) as? Failure {
+                throw carried
+            }
+            if let thrown = error as? Failure {
+                throw thrown
+            }
+            Self.cannotAnswer(error)
+        }
+
+        private static func cannotAnswer(_ error: Interface.Unimplemented.Error) -> Never {
+            fatalError("\(error): its output has no empty value and its failure cannot carry the error")
+        }
+
+        private static func empty<Output: ~Copyable>(_ output: Output.Type) -> Output? {
+            // SAFETY: a metatype has one representation whatever its type's copyability; Swift cannot yet cast the
+            // metatype of a type that may be noncopyable, so it is read as `Any.Type`, which only the check below reads.
+            let type = unsafe unsafeBitCast(Output.self, to: Any.Type.self)
+            let empty = type as? any Interface.Unimplemented.Empty.Type
+            guard type == Void.self || empty != nil else { return nil }
+            return withUnsafeTemporaryAllocation(of: Output.self, capacity: 1) { buffer in
+                // SAFETY: `empty` initializes the one element when it is given; `Void` has no bytes to initialize.
+                let base = unsafe buffer.baseAddress.unsafelyUnwrapped
+                unsafe empty?.initialize(UnsafeMutableRawPointer(base))
+                return unsafe base.move()
+            }
+        }
+    }
+#endif

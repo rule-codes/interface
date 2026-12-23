@@ -62,6 +62,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Interface.Structured` (protocol)
 - `Interface.Table` (protocol)
 - `Interface.Unimplemented` (enum)
+- `Interface.Unimplemented.Answer` (struct)
 - `Interface.Unimplemented.Carrier` (protocol)
 - `Interface.Unimplemented.Error` (struct)
 
