@@ -5,11 +5,14 @@ extension Interface.Analysis {
         let declaration: VariableDeclSyntax
         public let name: TokenSyntax
         public let domain: TypeSyntax
+        let index: Int
     }
 }
 
 extension Interface.Analysis.Child {
-    var call: TypeSyntax {
-        TypeSyntax(MemberTypeSyntax(baseType: domain, name: .identifier("Call")))
-    }
+    var alias: String { "_InterfaceChild\(index)" }
+
+    func type(in owner: String) -> String { "\(owner).\(alias)" }
+
+    func call(in owner: String) -> String { "\(type(in: owner)).Call" }
 }

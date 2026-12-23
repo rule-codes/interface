@@ -6,6 +6,13 @@ Class: atom.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
+## Limits
+
+- A struct that is to be `Sendable` says so in its own declaration, so that its closures are stored as `@Sendable`. A conformance in an extension, or one inherited from the protocol, is not seen, and the compiler then reports that `product` is not `Sendable`.
+- An interface with an `async` operation needs the upcoming feature `NonisolatedNonsendingByDefault`. `@Interface(.direct)` does not.
+- A signature writes a type that has the name of a generated member, such as `Model`, `Product` or `Call`, with its module or enclosing type.
+- A struct under a global actor is refused; isolate the closures instead.
+
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/interface", branch: "main")`

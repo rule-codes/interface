@@ -14,7 +14,13 @@ extension Interface.Form {
             self = .reified
             return
         }
-        switch first.expression.as(MemberAccessExprSyntax.self)?.declName.baseName.text {
+        let access = first.expression.as(MemberAccessExprSyntax.self)
+        let written = access.flatMap { access in
+            access.base.map { ["Form", "Interface.Form", "Interface::Interface.Form"].contains($0.trimmedDescription) } ?? true
+                ? access.declName.baseName.text
+                : nil
+        }
+        switch written {
         case "reified":
             self = .reified
 
