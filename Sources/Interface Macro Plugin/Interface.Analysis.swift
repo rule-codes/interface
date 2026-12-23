@@ -15,13 +15,14 @@ extension Interface {
         public init(
             declaration: ProtocolDeclSyntax,
             owner: TypeSyntax,
-            form: Interface.Form = .reified
+            form: Interface.Form = .reified,
+            declared: Set<String> = []
         ) {
             self.declaration = declaration
             self.owner = owner
             let product = Algebra.Shape.Syntax.Requirements(declaration)
             self.product = product
-            operations = Operation.Analysis(declaration: declaration, owner: owner, shadowed: Set(Self.derived))
+            operations = Operation.Analysis(declaration: declaration, owner: owner, shadowed: declared, derived: ["Input", "Output", "Failure", "Application"])
 
             var reasons = product.diagnostics + operations.diagnostics
             if case .reified = form {
@@ -53,16 +54,21 @@ extension Interface {
                     let domain = domains[associated.name.text]
                 {
                     usedDomains.insert(associated.name.text)
-                    recognizedChildren.append(Child(declaration: property.declaration, name: property.name, domain: domain))
+                    recognizedChildren.append(Child(declaration: property.declaration, name: property.name, domain: domain, index: recognizedChildren.count))
                 } else {
-                    recognizedChildren.append(Child(declaration: property.declaration, name: property.name, domain: property.type.trimmed))
+                    if let reason = Self.refusal(ofChild: property.name.text, type: property.type) {
+                        reasons.append(reason)
+                    }
+                    recognizedChildren.append(
+                        Child(declaration: property.declaration, name: property.name, domain: property.type.trimmed, index: recognizedChildren.count)
+                    )
                 }
             }
             for coordinate in product.associatedTypes where !usedDomains.contains(coordinate.name.text) {
                 reasons.append("`\(coordinate.name.text)` has no getter coordinate")
             }
             children = recognizedChildren
-            diagnostics = reasons
+            diagnostics = reasons + Self.refusals(in: declaration, operations: operations, children: recognizedChildren, form: form, declared: declared)
         }
     }
 }
@@ -84,21 +90,6 @@ extension Interface.Analysis {
     public var symbols: [Operation.Analysis.Symbol] { operations.symbols }
 
     var run: Operation.Analysis.Symbol? { symbols.first { $0.isPrimary && $0.variant == nil } }
-
-    static let derived = [
-        "Structure", "Primary", "Request", "Function",
-        "Model",
-        "Product",
-        "Client",
-        "ClientDefinition",
-        "Coproduct",
-        "Embedding",
-        "Call",
-        "Cases",
-        "Prisms",
-        "Folds",
-        "Eliminator",
-    ]
 
     fileprivate static func domain(
         of associated: Algebra.Shape.Syntax.Requirements.Associated

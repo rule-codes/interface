@@ -89,6 +89,8 @@ let package = Package(
                 .product(name: "Source", package: "source"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "Compiler Test Support", package: "compiler"),
             ],
             resources: [.copy("Fixtures")]
