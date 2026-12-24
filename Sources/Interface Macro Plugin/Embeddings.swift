@@ -60,3 +60,7 @@ extension Embeddings {
         }
     }
 }
+
+extension Embeddings {
+    static var formatMode: FormatMode { .disabled }
+}

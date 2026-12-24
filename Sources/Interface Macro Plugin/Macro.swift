@@ -182,3 +182,7 @@ extension Macro {
         return signature
     }
 }
+
+extension Macro {
+    public static var formatMode: FormatMode { .disabled }
+}
