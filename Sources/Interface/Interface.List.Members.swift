@@ -13,5 +13,5 @@ extension Interface.Empty: Interface.List.Members where Owner: Interface.Structu
 extension Interface.Cons: Interface.List.Members
 where Head: Interface.Member, Tail: Interface.List.Members, Tail.Parent == Head.Owner {
     public typealias Parent = Head.Owner
-    public typealias Children = (Head.Value, Tail.Children)
+    public typealias Children = Interface.Values<Head.Value, Tail.Children>
 }

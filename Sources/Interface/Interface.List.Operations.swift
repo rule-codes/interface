@@ -12,5 +12,5 @@ extension Interface.Empty: Interface.List.Operations where Owner: Interface.Stru
 extension Interface.Cons: Interface.List.Operations
 where Head: Interface.Operation.Declared, Tail: Interface.List.Operations, Tail.Owner == Head.Owner {
     public typealias Owner = Head.Owner
-    public typealias Functions = (Head.Function, Tail.Functions)
+    public typealias Functions = Interface.Values<Head.Function, Tail.Functions>
 }

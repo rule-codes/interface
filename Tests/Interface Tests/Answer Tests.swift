@@ -119,8 +119,8 @@ extension Interface.Cons: Pricing where Head: Priced, Tail: Pricing, Tail.Owner 
     static func functions<Root>(
         at path: Interface.Path<Root, Head.Owner>,
         in recording: Interface.Recording<Root.Call>
-    ) -> (Head.Function, Tail.Functions) where Root.Call: Copyable & Sendable {
-        (
+    ) -> Interface.Values<Head.Function, Tail.Functions> where Root.Call: Copyable & Sendable {
+        .init(
             Head.function { input in
                 recording.record(path.call(Head.self, input))
                 return Head.price
@@ -155,9 +155,9 @@ where
     static func children<Root>(
         at path: Interface.Path<Root, Head.Owner>,
         in recording: Interface.Recording<Root.Call>
-    ) -> (Head.Value, Tail.Children) where Root.Call: Copyable & Sendable {
+    ) -> Interface.Values<Head.Value, Tail.Children> where Root.Call: Copyable & Sendable {
         let child = path.appending(Head.self)
-        return (
+        return .init(
             Head.Value(
                 functions: Head.Value.Structure.Operations.functions(at: child, in: recording),
                 children: Head.Value.Structure.Members.children(at: child, in: recording)

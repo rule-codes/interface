@@ -19,7 +19,7 @@ where Head: Interface.Operation.Answerable, Tail: Interface.Answered.Operations,
     public static func functions<Answer: Interface.Answer>(
         answering answer: Answer,
         at path: Interface.Path<Answer.Root, Head.Owner>
-    ) -> (Head.Function, Tail.Functions) {
-        (Head.function(answering: answer, at: path), Tail.functions(answering: answer, at: path))
+    ) -> Interface.Values<Head.Function, Tail.Functions> {
+        .init(Head.function(answering: answer, at: path), Tail.functions(answering: answer, at: path))
     }
 }

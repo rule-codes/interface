@@ -25,7 +25,7 @@ where
     public static func children<Answer: Interface.Answer>(
         answering answer: Answer,
         at path: Interface.Path<Answer.Root, Head.Owner>
-    ) -> (Head.Value, Tail.Children) {
-        (Head.Value(answering: answer, at: path.appending(Head.self)), Tail.children(answering: answer, at: path))
+    ) -> Interface.Values<Head.Value, Tail.Children> {
+        .init(Head.Value(answering: answer, at: path.appending(Head.self)), Tail.children(answering: answer, at: path))
     }
 }

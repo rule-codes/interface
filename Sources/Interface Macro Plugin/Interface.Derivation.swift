@@ -245,8 +245,8 @@ extension Interface.Derivation {
         let operations = signature.symbols.reversed().reduce(empty) { table, symbol in
             "Interface::Interface.Cons<\(owner).\(symbol.name), \(table)>"
         }
-        let functions = signature.symbols.reversed().reduce("Swift.Void") { "(\(owner).\($1.name).Function, \($0))" }
-        let values = signature.children.reversed().reduce("Swift.Void") { "(\($1.type(in: owner)), \($0))" }
+        let functions = signature.symbols.reversed().reduce("Swift.Void") { "Interface::Interface.Values<\(owner).\($1.name).Function, \($0)>" }
+        let values = signature.children.reversed().reduce("Swift.Void") { "Interface::Interface.Values<\($1.type(in: owner)), \($0)>" }
         let construction: String
         do throws(Algebra.Shape.Failure) {
             let record = try model.analysis.storage()
@@ -256,10 +256,10 @@ extension Interface.Derivation {
         }
         let bindings =
             signature.symbols.enumerated().map { index, symbol in
-                "let \(symbol.case) = _functions\(String(repeating: ".1", count: index)).0"
+                "let \(symbol.case) = _functions\(String(repeating: ".rest", count: index)).first"
             }
             + signature.children.enumerated().map { index, child in
-                "let \(child.name.text) = _children\(String(repeating: ".1", count: index)).0"
+                "let \(child.name.text) = _children\(String(repeating: ".rest", count: index)).first"
             }
         return [
             DeclSyntax(
