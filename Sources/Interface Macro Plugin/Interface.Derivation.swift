@@ -561,7 +561,7 @@ extension Interface.Derivation {
                     \(forwarding)
 
                         \(access)typealias Embedding<\(embeddingResult): ~Copyable> = \(owner).Embedding<\(embeddingResult)\(parameters.isEmpty ? "" : ", " + parameters.joined(separator: ", "))>
-                        \(access)static func sending(_ send: @escaping (consuming Self) -> Void) -> Embedding<Void> { .init(send) }
+                        \(access)static func sending(_ send: @escaping (consuming Self) -> Swift::Void) -> Embedding<Swift::Void> { .init(send) }
                         \(access)typealias Owner = \(owner)
 
                         // Effects policy: running a Call is always `async throws`, the widest of its arms.
