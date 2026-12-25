@@ -255,12 +255,8 @@ extension Interface.Derivation {
             throw Algebra.Shape.Failure(String(describing: error))
         }
         let bindings =
-            signature.symbols.enumerated().map { index, symbol in
-                "let \(symbol.case) = _functions\(String(repeating: ".rest", count: index)).first"
-            }
-            + signature.children.enumerated().map { index, child in
-                "let \(child.name.text) = _children\(String(repeating: ".rest", count: index)).first"
-            }
+            Self.bindings(of: signature.symbols.map(\.case), from: "_functions")
+            + Self.bindings(of: signature.children.map(\.name.text), from: "_children")
         return [
             DeclSyntax(
                 stringLiteral: """
@@ -281,6 +277,14 @@ extension Interface.Derivation {
                     """
             ),
         ]
+    }
+
+    private static func bindings(of names: [String], from list: String) -> [String] {
+        names.enumerated().flatMap { index, name in
+            let rest = index == 0 ? list : "\(list)\(index)"
+            let read = "let \(name) = \(rest).first"
+            return index + 1 == names.count ? [read] : [read, "let \(list)\(index + 1) = \(rest).rest"]
+        }
     }
 
     private static func construction(of record: Algebra.Shape.Syntax.Record) -> String {
