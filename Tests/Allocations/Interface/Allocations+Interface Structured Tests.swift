@@ -107,8 +107,9 @@
 
         @Test
         func `Interface Structured init answering makes one allocation per closure`() {
-            // CEILING: Each operation of the branch and of its vault is answered by a closure, and the vault gets a path of its own.
-            Self.record("Interface.Structured.init(answering:)", expected: 13) {
+            // CEILING: Each operation of the branch and of its vault is answered by a closure, and the vault gets a path of its own:
+            // the eleven of Cons.children, and four for the branch's own operation.
+            Self.record("Interface.Structured.init(answering:)", expected: 15) {
                 Benchmark.consume(Bank.Branch(answering: Self.logged))
             }
         }
@@ -129,9 +130,10 @@
         }
 
         @Test
-        func `Interface Path appending makes three allocations`() {
-            // CEILING: A path keeps its names in one array and composes its projection and injection as two closures, one context each.
-            Self.record("Interface.Path.appending(_:)", expected: 3) {
+        func `Interface Path appending makes five allocations`() {
+            // CEILING: A path keeps its names in one array and composes its lens (get and set) and its prism (embed and extract)
+            // as four closures, one context each.
+            Self.record("Interface.Path.appending(_:)", expected: 5) {
                 Benchmark.consume(Self.root.appending(Bank.Branch.Structure.vault.self))
             }
         }
@@ -190,8 +192,9 @@
 
         @Test
         func `Interface Cons children makes one allocation per closure`() {
-            // CEILING: The child is answered at a path of its own, as Path.appending, and each of its operations by a closure.
-            Self.record("Interface.Cons.children(answering:at:)", expected: 9) {
+            // CEILING: The child is answered at a path of its own, five as Path.appending, and each of its operations by a closure,
+            // six as Structured.init(answering:at:).
+            Self.record("Interface.Cons.children(answering:at:)", expected: 11) {
                 Benchmark.consume(Bank.Branch.Structure.Members.children(answering: Self.logged, at: Self.root))
             }
         }
