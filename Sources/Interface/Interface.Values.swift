@@ -10,3 +10,7 @@ extension Interface {
         }
     }
 }
+
+extension Interface.Values: Swift.Sendable where First: Swift.Sendable, Rest: Swift.Sendable {}
+extension Interface.Values: Swift.Equatable where First: Swift.Equatable, Rest: Swift.Equatable {}
+extension Interface.Values: Swift.Hashable where First: Swift.Hashable, Rest: Swift.Hashable {}
