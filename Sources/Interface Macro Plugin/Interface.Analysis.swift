@@ -25,7 +25,7 @@ extension Interface {
             operations = Operation.Analysis(declaration: declaration, owner: owner, shadowed: declared, derived: ["Input", "Output", "Failure", "Application"])
 
             var reasons = product.diagnostics + operations.diagnostics
-            if case .reified = form {
+            if form != .direct {
                 let refusals = Set(operations.symbols.flatMap(\.refusals))
                 reasons += Operation.Derivation.diagnostics(of: operations).map {
                     refusals.contains($0)

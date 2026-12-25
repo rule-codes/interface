@@ -6,6 +6,12 @@ Class: atom.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
+## Forms
+
+- `@Interface` gives a call that is generic in what each case holds, so that it can also carry inputs that are not copied. Its compile time grows faster than the number of operations and children: 80 children took 107 s to compile where 40 took 11 s (Swift 6.4.4, Linux, debug).
+- `@Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])` gives the same call as one concrete enum. Every input, and the call of every child, is then `Copyable`, `Hashable` and `Sendable`. The same 80 children took 10 s.
+- `@Interface(.direct)` gives closures that take the declared parameters, without a call.
+
 ## Limits
 
 - A struct that is to be `Sendable` says so in its own declaration, so that its closures are stored as `@Sendable`. A conformance in an extension, or one inherited from the protocol, is not seen, and the compiler then reports that `product` is not `Sendable`.

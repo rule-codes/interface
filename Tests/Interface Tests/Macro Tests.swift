@@ -102,7 +102,7 @@ struct `Macro Tests` {
 
     @Test
     func `the form is written out as a case of the form`() throws {
-        #expect(try refusal(box("func get() -> Int", "(Config.direct)"))?.contains("`Config.direct` is neither") == true)
+        #expect(try refusal(box("func get() -> Int", "(Config.direct)"))?.contains("`Config.direct` is none of them") == true)
         #expect(try refusal(box("func get() -> Int", "(Interface.Form.direct)")) == nil)
     }
 }

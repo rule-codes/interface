@@ -36,7 +36,7 @@ extension Interface.Analysis {
             childNames = ["product"]
             written = generated
 
-        case .reified:
+        case .reified, .concrete:
             generated = ["Call", "Coproduct", "Embedding", "Model", "Product", "Structure"]
             let primary = operations.symbols.contains { $0.isPrimary && $0.variant == nil }
             let aliases: Set<String> = primary ? ["Application", "Failure", "Input", "Output", "Primary", "Request"] : []
@@ -68,7 +68,7 @@ extension Interface.Analysis {
                 "`\(declaration.name.text)` names `\(name)`, which @Interface declares in the struct; write it with its module or enclosing type"
             )
         }
-        if case .reified = form {
+        if form != .direct {
             for symbol in operations.symbols {
                 let output = symbol.signature.output.as(AttributedTypeSyntax.self)
                 if output?.specifiers.contains(where: { $0.as(SimpleTypeSpecifierSyntax.self)?.specifier.text == "sending" }) == true {

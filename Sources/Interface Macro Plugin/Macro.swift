@@ -16,7 +16,7 @@ extension Macro {
         in context: some MacroExpansionContext
     ) throws(MacroExpansionErrorMessage) -> [ExtensionDeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
-        guard case .reified = try Interface.Form(node), Self.conformsToSemantic(owner), Self.globalActor(of: owner) == nil else { return [] }
+        guard try Interface.Form(node) != .direct, Self.conformsToSemantic(owner), Self.globalActor(of: owner) == nil else { return [] }
         let signature = try Self.analysis(
             of: semantic,
             in: owner,
@@ -51,7 +51,7 @@ extension Macro {
             )
         }
         let form = try Interface.Form(node)
-        if case .reified = form, let actor = Self.globalActor(of: owner) {
+        if form != .direct, let actor = Self.globalActor(of: owner) {
             throw MacroExpansionErrorMessage(
                 "@Interface cannot derive `\(owner.name.text)` under `@\(actor)`; its symbols and calls are not isolated. Isolate the closures instead."
             )

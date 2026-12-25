@@ -24,10 +24,11 @@ extension Interface.Derivation {
             let aliases = ([("\(Self.owner)", "Self")] + signature.children.map { ($0.alias, $0.domain.trimmedDescription) })
                 .map { DeclSyntax(stringLiteral: "\(access)typealias \($0.0) = \($0.1)") }
             switch form {
-            case .reified:
+            case .reified, .concrete:
                 return try Self.requirements(of: signature) + aliases
                     + derive(
                         signature,
+                        form: form,
                         access: access,
                         declared: declared,
                         sendable: sendable,
@@ -109,6 +110,7 @@ extension Interface.Derivation {
 
     private static func derive(
         _ signature: Interface.Analysis,
+        form: Interface.Form,
         access: String,
         declared: Set<String>,
         sendable: Bool,
@@ -139,7 +141,7 @@ extension Interface.Derivation {
             + Self.primary(of: signature, access: access, declared: declared)
             + (try Self.structure(of: signature, model: model, access: access))
             + [Self.interpreter(of: signature, access: access)]
-            + Self.call(of: signature, requests: requests, access: access)
+            + Self.call(of: signature, requests: requests, form: form, access: access)
     }
 
     private static func operations(
@@ -429,27 +431,33 @@ extension Interface.Derivation {
     private static func call(
         of signature: Interface.Analysis,
         requests: Algebra.Shape.Record,
+        form: Interface.Form,
         access: String
     ) -> [DeclSyntax] {
         let owner = signature.owner.trimmedDescription
+        let isConcrete = form == .concrete
         let leaves = signature.symbols.enumerated().map { index, symbol in
-            (symbol: symbol, parameter: "OperationApplication\(index)", bound: "\(owner).\(symbol.name).Application")
+            let bound = "\(owner).\(symbol.name).Application"
+            return (symbol: symbol, parameter: isConcrete ? bound : "OperationApplication\(index)", bound: bound)
         }
         let childParameters = signature.children.enumerated().map { index, child in
-            (child: child, parameter: "ChildCall\(index)")
+            (child: child, parameter: isConcrete ? child.call(in: owner) : "ChildCall\(index)")
         }
-        let parameters = leaves.map(\.parameter) + childParameters.map(\.parameter)
+        let payloads = leaves.map(\.parameter) + childParameters.map(\.parameter)
+        let parameters = isConcrete ? [] : payloads
         let generic = parameters.isEmpty ? "" : "<" + parameters.map { "\($0): ~Copyable" }.joined(separator: ", ") + ">"
         let conformances =
             parameters.isEmpty
             ? "Swift.Hashable, Swift.Sendable, Operation::Operation.Coproduct, Operation::Operation.Sending"
             : "~Copyable, Operation::Operation.Coproduct, Operation::Operation.Sending"
         let constraints =
-            leaves.map { "\($0.parameter): Operation::Operation.Applying<\($0.symbol.input(owner: owner))>" }
-            + childParameters.flatMap { ["\($0.parameter): Operation::Operation.Coproduct", "\($0.parameter).Owner == \($0.child.type(in: owner))"] }
+            isConcrete
+            ? []
+            : leaves.map { "\($0.parameter): Operation::Operation.Applying<\($0.symbol.input(owner: owner))>" }
+                + childParameters.flatMap { ["\($0.parameter): Operation::Operation.Coproduct", "\($0.parameter).Owner == \($0.child.type(in: owner))"] }
         let requirements = constraints.isEmpty ? "" : "\nwhere " + constraints.joined(separator: ", ")
         let capabilities = parameters.isEmpty ? "" : "@_Structural\n"
-        let cases = zip(requests.fields, parameters).map { "case \($0.name)(\($1))" }
+        let cases = zip(requests.fields, payloads).map { "case \($0.name)(\($1))" }
         let constructors = leaves.map { leaf in
             let symbol = leaf.symbol
             let renamed = Self.renamed(symbol.signature.declaration, avoiding: ["self"])
@@ -476,7 +484,7 @@ extension Interface.Derivation {
             embeddingResult = "_" + embeddingResult
         }
         func childEmbeddings(embedding: Bool) -> String {
-            guard !childParameters.isEmpty else { return "" }
+            guard !isConcrete, !childParameters.isEmpty else { return "" }
             let preserving = (parameters + (embedding ? [embeddingResult] : [])).joined(separator: ",")
             let bindings = childParameters.map { entry in
                 "(\(String(reflecting: entry.child.name.text)), \(String(reflecting: entry.parameter)), \(String(reflecting: entry.child.alias)))"
@@ -488,7 +496,7 @@ extension Interface.Derivation {
             leaves.count == 1 && !leaves[0].symbol.transfers && signature.children.isEmpty
             ? """
             \(access)subscript<Member>(dynamicMember keyPath: Swift.KeyPath<\(leaves[0].symbol.input(owner: owner)), Member>) -> Member
-            where \(leaves[0].parameter): Copyable {
+            \(isConcrete ? "" : "where \(leaves[0].parameter): Copyable "){
                 switch self {
                 case let .\(leaves[0].symbol.case)(application):
                     application.consume()[keyPath: keyPath]
@@ -537,6 +545,13 @@ extension Interface.Derivation {
                 """
             ]
         }
+        func inner(_ access: String, _ result: String, _ embed: (String) -> String) -> String {
+            guard isConcrete else { return "" }
+            return childParameters.map { entry in
+                let name = entry.child.name.text
+                return "\(access)var \(name): \(entry.parameter).Embedding<\(result)> { .init { \(embed(name)) } }"
+            }.joined(separator: "\n")
+        }
         let embedding = DeclSyntax(
             stringLiteral: """
                 \(childEmbeddings(embedding: true))
@@ -544,6 +559,7 @@ extension Interface.Derivation {
                     \(access)let embed: (consuming \(source)) -> \(embeddingResult)
                     \(access)init(_ embed: @escaping (consuming \(source)) -> \(embeddingResult)) { self.embed = embed }
                     \(embedded.joined(separator: "\n"))
+                    \(inner(access, embeddingResult) { name in "embed(.\(name)($0))" })
                 }
                 """
         )
@@ -563,6 +579,8 @@ extension Interface.Derivation {
                     \(constructors.joined(separator: "\n"))
 
                     \(forwarding)
+
+                    \(inner("\(access)static ", "Self") { name in "Self.\(name)($0)" })
 
                         \(access)typealias Embedding<\(embeddingResult): ~Copyable> = \(owner).Embedding<\(embeddingResult)\(parameters.isEmpty ? "" : ", " + parameters.joined(separator: ", "))>
                         \(access)static func sending(_ send: @escaping (consuming Self) -> Swift::Void) -> Embedding<Swift::Void> { .init(send) }

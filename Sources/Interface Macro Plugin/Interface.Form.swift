@@ -4,6 +4,7 @@ import SwiftSyntaxMacros
 extension Interface {
     public enum Form {
         case reified
+        case concrete
         case direct
     }
 }
@@ -24,12 +25,15 @@ extension Interface.Form {
         case "reified":
             self = .reified
 
+        case "concrete":
+            self = .concrete
+
         case "direct":
             self = .direct
 
         default:
             throw MacroExpansionErrorMessage(
-                "@Interface takes its form as `.reified` or `.direct`, written out; `\(first.expression.trimmedDescription)` is neither."
+                "@Interface takes its form as `.reified`, `.concrete` or `.direct`, written out; `\(first.expression.trimmedDescription)` is none of them."
             )
         }
     }
