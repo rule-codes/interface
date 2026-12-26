@@ -4,7 +4,6 @@ extension Interface {
     public protocol Structured: SendableMetatype {
         associatedtype Call: ~Copyable, Operation::Operation.Coproduct where Call.Owner == Self
         associatedtype Structure: Interface.Table where Structure.Owner == Self
-        associatedtype Offered: Interface.Table = Structure where Offered.Owner == Self
 
         init(functions: Structure.Operations.Functions, children: Structure.Members.Children)
     }

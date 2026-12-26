@@ -14,11 +14,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Offered operations
 
-`Structure` is the table of every operation and child of an interface, and an implementation is made from it. `Offered` is the table a reader of the interface, such as a server of tools or a command line, goes through. It is `Structure` unless the interface states another, which leaves out what such a reader cannot call:
+`Structure` is the table of every operation and child of an interface, and an implementation is made from it. `Structure.Offered` is the table a reader of the interface, such as a server of tools or a command line, goes through. It is `Structure` unless the interface states another, which leaves out what such a reader cannot call:
 
 ```swift
-extension Files {
-    typealias Offered = Interface::Interface.Offer<Interface::Interface.Cons<Files.Get, Interface::Interface.Empty<Files>>, Structure.Members>
+extension Files.Structure {
+    typealias Offered = Interface::Interface.Offer<Interface::Interface.Cons<Files.Get, Interface::Interface.Empty<Files>>, Members>
 }
 ```
 

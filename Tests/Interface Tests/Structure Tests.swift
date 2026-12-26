@@ -96,15 +96,26 @@ private func told<Owner: Interface.Structured>(_: Owner.Type) -> [String] where 
     }
 }
 
-extension PartOwner {
-    typealias Offered = Interface::Interface.Offer<Interface::Interface.Cons<Count, Interface::Interface.Empty<PartOwner>>, Structure.Members>
+extension PartOwner.Structure {
+    fileprivate typealias Offered = Interface::Interface.Offer<Interface::Interface.Cons<PartOwner.Count, Interface::Interface.Empty<PartOwner>>, Members>
 }
 
-private func offered<Owner: Interface.Structured>(_: Owner.Type) -> [String] where Owner.Offered.Operations: Tellers {
-    Owner.Offered.Operations.told
+private func offered<Owner: Interface.Structured>(_: Owner.Type) -> [String] where Owner.Structure.Offered.Operations: Tellers {
+    Owner.Structure.Offered.Operations.told
 }
 
 @Test func `an interface offers its whole table unless it states another`() {
     #expect(offered(ReturnOwner.self) == told(ReturnOwner.self))
     #expect(offered(PartOwner.self) == ["Int"])
+}
+
+@Interface private struct OfferedOwner: OfferedOwner.Interface {
+    protocol Interface { func offered() -> Int }
+}
+
+@Test func `an operation named offered keeps apart from the offered table`() {
+    let domain = OfferedOwner { _ in 42 }
+    #expect(domain.offered() == 42)
+    #expect(OfferedOwner.Offered.name == "offered")
+    #expect(offered(OfferedOwner.self) == ["Int"])
 }
