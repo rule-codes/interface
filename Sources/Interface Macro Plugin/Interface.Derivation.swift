@@ -285,7 +285,7 @@ extension Interface.Derivation {
         names.enumerated().flatMap { index, name in
             let rest = index == 0 ? list : "\(list)\(index)"
             let read = "let \(name) = \(rest).first"
-            return index + 1 == names.count ? [read] : [read, "let \(list)\(index + 1) = \(rest).rest"]
+            return index == names.indices.last ? [read] : [read, "let \(list)\(index + 1) = \(rest).rest"]
         }
     }
 
