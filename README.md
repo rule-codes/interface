@@ -12,6 +12,16 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `@Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])` gives the same call as one concrete enum. Every input, and the call of every child, is then `Copyable`, `Hashable` and `Sendable`. The same 80 children took 10 s.
 - `@Interface(.direct)` gives closures that take the declared parameters, without a call.
 
+## Offered operations
+
+`Structure` is the table of every operation and child of an interface, and an implementation is made from it. `Offered` is the table a reader of the interface, such as a server of tools or a command line, goes through. It is `Structure` unless the interface states another, which leaves out what such a reader cannot call:
+
+```swift
+extension Files {
+    typealias Offered = Interface::Interface.Offer<Interface::Interface.Cons<Files.Get, Interface::Interface.Empty<Files>>, Structure.Members>
+}
+```
+
 ## Limits
 
 - A struct that is to be `Sendable` says so in its own declaration, so that its closures are stored as `@Sendable`. A conformance in an extension, or one inherited from the protocol, is not seen, and the compiler then reports that `product` is not `Sendable`.

@@ -88,3 +88,23 @@ private func told<Owner: Interface.Structured>(_: Owner.Type) -> [String] where 
 @Test func `a fold tells an operation with no output from one with an output`() {
     #expect(told(ReturnOwner.self) == ["nothing", "Int", "nothing"])
 }
+
+@Interface private struct PartOwner: PartOwner.Interface {
+    protocol Interface {
+        func count() -> Int
+        func clear() async
+    }
+}
+
+extension PartOwner {
+    typealias Offered = Interface::Interface.Offer<Interface::Interface.Cons<Count, Interface::Interface.Empty<PartOwner>>, Structure.Members>
+}
+
+private func offered<Owner: Interface.Structured>(_: Owner.Type) -> [String] where Owner.Offered.Operations: Tellers {
+    Owner.Offered.Operations.told
+}
+
+@Test func `an interface offers its whole table unless it states another`() {
+    #expect(offered(ReturnOwner.self) == told(ReturnOwner.self))
+    #expect(offered(PartOwner.self) == ["Int"])
+}
