@@ -82,6 +82,14 @@
         }
 
         @Test
+        func `Interface Unimplemented Answer init makes at most one allocation`() {
+            // CEILING: The path of the file the answer was made in is kept in storage of its own.
+            Self.record("Interface.Unimplemented.Answer.init(fileID:filePath:line:column:report:)", expected: 1) {
+                Benchmark.consume(Interface.Unimplemented.Answer<Bank.Branch> { _ in })
+            }
+        }
+
+        @Test
         func `Interface Dry init makes no allocation`() {
             Self.record("Interface.Dry.init(_:instead:performs:)", expected: 0) {
                 Benchmark.consume(Interface.Dry(Self.branch, instead: Self.branch, performs: { _ in true }))
