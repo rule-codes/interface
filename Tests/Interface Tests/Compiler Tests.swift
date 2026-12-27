@@ -188,12 +188,17 @@ private struct `Compiler Tests` {
             "Optic Macro Plugin",
             "Eliminator Macro Plugin",
         ])
+        #if os(Windows)
+            let discarded = "NUL"
+        #else
+            let discarded = "/dev/null"
+        #endif
         return try Compiler.run(
             [
                 "-enable-upcoming-feature", "MemberImportVisibility",
                 "-warnings-as-errors",
                 "-emit-sil",
-                "-o", "/dev/null",
+                "-o", discarded,
                 "-swift-version", "6",
                 "-enable-experimental-feature", "Lifetimes",
                 "-enable-experimental-feature", "MoveOnlyTuples",
