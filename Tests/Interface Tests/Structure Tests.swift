@@ -40,6 +40,10 @@ extension Interface.Cons: Named where Head: Interface.Member, Tail: Named {
     static var names: [String] { [Head.name] + Tail.names }
 }
 
+extension Interface.Join: Named where Left: Named, Right: Named {
+    static var names: [String] { Left.names + Right.names }
+}
+
 private func names<Owner: Interface.Structured>(_: Owner.Type) -> [String] where Owner.Structure.Members: Named {
     Owner.Structure.Members.names
 }
@@ -79,6 +83,10 @@ extension Interface.Empty: Tellers {
 
 extension Interface.Cons: Tellers where Head: Interface.Operation.Declared, Head.Returned: Told, Tail: Tellers {
     static var told: [String] { [Head.Returned.told] + Tail.told }
+}
+
+extension Interface.Join: Tellers where Left: Tellers, Right: Tellers {
+    static var told: [String] { Left.told + Right.told }
 }
 
 private func told<Owner: Interface.Structured>(_: Owner.Type) -> [String] where Owner.Structure.Operations: Tellers {

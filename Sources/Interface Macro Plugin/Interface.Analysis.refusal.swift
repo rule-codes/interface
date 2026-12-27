@@ -12,6 +12,8 @@ extension Interface.Analysis {
         return "`\(name)` is a `\(type.trimmedDescription)`, which is not an interface; a getter names a child interface, so write a value as a function"
     }
 
+    static let generic = 127
+
     static let values: Set<String> = [
         "Array", "Bool", "Character", "Dictionary", "Double", "Float", "Int", "Int8", "Int16", "Int32", "Int64",
         "Optional", "Result", "Set", "String", "Substring", "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "Void",
@@ -53,6 +55,12 @@ extension Interface.Analysis {
         }
         for child in children where childNames.contains(child.name.text.filter { $0 != "`" }) {
             reasons.append("`\(child.name.text)` is a name @Interface declares; rename the child")
+        }
+        if form == .reified, operations.symbols.count + children.count > Self.generic {
+            reasons.append(
+                "`\(declaration.name.text)` holds more than \(Self.generic) operations and children, and a generic `Call` of that many crashes "
+                    + "the Swift runtime; write `@Interface(.concrete)`"
+            )
         }
         written.subtract(declared)
         let types =

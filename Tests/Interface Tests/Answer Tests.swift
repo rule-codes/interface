@@ -130,6 +130,16 @@ extension Interface.Cons: Pricing where Head: Priced, Tail: Pricing, Tail.Owner 
     }
 }
 
+extension Interface.Join: Pricing where Left: Pricing, Right: Pricing, Right.Owner == Left.Owner {
+    static var prices: [String: Int] { Left.prices.merging(Right.prices) { first, _ in first } }
+    static func functions<Root>(
+        at path: Interface.Path<Root, Left.Owner>,
+        in recording: Interface.Recording<Root.Call>
+    ) -> Interface.Values<Left.Functions, Right.Functions> where Root.Call: Copyable & Sendable {
+        .init(Left.functions(at: path, in: recording), Right.functions(at: path, in: recording))
+    }
+}
+
 private protocol Branching: Interface.List.Members {
     static func children<Root>(
         at path: Interface.Path<Root, Parent>,
@@ -164,6 +174,15 @@ where
             ),
             Tail.children(at: path, in: recording)
         )
+    }
+}
+
+extension Interface.Join: Branching where Left: Branching, Right: Branching, Right.Parent == Left.Parent {
+    static func children<Root>(
+        at path: Interface.Path<Root, Left.Parent>,
+        in recording: Interface.Recording<Root.Call>
+    ) -> Interface.Values<Left.Children, Right.Children> where Root.Call: Copyable & Sendable {
+        .init(Left.children(at: path, in: recording), Right.children(at: path, in: recording))
     }
 }
 

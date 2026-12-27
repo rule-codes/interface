@@ -14,3 +14,9 @@ where Head: Interface.Operation.Declared, Tail: Interface.List.Operations, Tail.
     public typealias Owner = Head.Owner
     public typealias Functions = Interface.Values<Head.Function, Tail.Functions>
 }
+
+extension Interface.Join: Interface.List.Operations
+where Left: Interface.List.Operations, Right: Interface.List.Operations, Right.Owner == Left.Owner {
+    public typealias Owner = Left.Owner
+    public typealias Functions = Interface.Values<Left.Functions, Right.Functions>
+}

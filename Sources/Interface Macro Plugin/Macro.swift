@@ -16,12 +16,13 @@ extension Macro {
         in context: some MacroExpansionContext
     ) throws(MacroExpansionErrorMessage) -> [ExtensionDeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self), let semantic = Self.semantic(of: owner) else { return [] }
-        guard try Interface.Form(node) != .direct, Self.conformsToSemantic(owner), Self.globalActor(of: owner) == nil else { return [] }
+        let form = try Interface.Form(node)
+        guard form != .direct, Self.conformsToSemantic(owner), Self.globalActor(of: owner) == nil else { return [] }
         let signature = try Self.analysis(
             of: semantic,
             in: owner,
             owner: TypeSyntax(IdentifierTypeSyntax(name: .identifier(Interface.Derivation.owner))),
-            form: .reified
+            form: form
         )
         let conformances = ["Interface::Interface.Structured"] + (signature.run == nil ? [] : ["Interface::Interface.Primary"])
         do {

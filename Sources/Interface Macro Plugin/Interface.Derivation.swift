@@ -241,14 +241,12 @@ extension Interface.Derivation {
             """
         }.joined(separator: "\n")
         let empty = "Interface::Interface.Empty<\(owner)>"
-        let members = signature.children.reversed().reduce(empty) { table, child in
-            "Interface::Interface.Cons<\(owner).Structure.\(child.name.trimmedDescription), \(table)>"
-        }
-        let operations = signature.symbols.reversed().reduce(empty) { table, symbol in
-            "Interface::Interface.Cons<\(owner).\(symbol.name), \(table)>"
-        }
-        let functions = signature.symbols.reversed().reduce("Swift.Void") { "Interface::Interface.Values<\(owner).\($1.name).Function, \($0)>" }
-        let values = signature.children.reversed().reduce("Swift.Void") { "Interface::Interface.Values<\($1.type(in: owner)), \($0)>" }
+        let children_ = Self.tree(signature.children.map { $0 })
+        let symbols = Self.tree(signature.symbols.map { $0 })
+        let members = Self.table(children_, empty: empty) { "\(owner).Structure.\($0.name.trimmedDescription)" }
+        let operations = Self.table(symbols, empty: empty) { "\(owner).\($0.name)" }
+        let functions = Self.values(symbols) { "\(owner).\($0.name).Function" }
+        let values = Self.values(children_) { $0.type(in: owner) }
         let construction: String
         do throws(Algebra.Shape.Failure) {
             let record = try model.analysis.storage()
@@ -257,8 +255,8 @@ extension Interface.Derivation {
             throw Algebra.Shape.Failure(String(describing: error))
         }
         let bindings =
-            Self.bindings(of: signature.symbols.map(\.case), from: "_functions")
-            + Self.bindings(of: signature.children.map(\.name.text), from: "_children")
+            Self.bindings(of: Self.tree(signature.symbols.map(\.case)), from: "_functions")
+            + Self.bindings(of: Self.tree(signature.children.map(\.name.text)), from: "_children")
         return [
             DeclSyntax(
                 stringLiteral: """
@@ -281,11 +279,39 @@ extension Interface.Derivation {
         ]
     }
 
-    private static func bindings(of names: [String], from list: String) -> [String] {
-        names.enumerated().flatMap { index, name in
-            let rest = index == 0 ? list : "\(list)\(index)"
-            let read = "let \(name) = \(rest).first"
-            return index == names.indices.last ? [read] : [read, "let \(list)\(index + 1) = \(rest).rest"]
+    private static func tree<Element>(_ elements: [Element]) -> Interface.Tree<Element> {
+        switch elements.count {
+        case 0: .empty
+        case 1: .one(elements[0])
+        default: .join(Self.tree(Array(elements[..<(elements.count / 2)])), Self.tree(Array(elements[(elements.count / 2)...])))
+        }
+    }
+
+    private static func table<Element>(_ tree: Interface.Tree<Element>, empty: String, _ name: (Element) -> String) -> String {
+        switch tree {
+        case .empty: empty
+        case .one(let element): "Interface::Interface.Cons<\(name(element)), \(empty)>"
+        case .join(let left, let right): "Interface::Interface.Join<\(Self.table(left, empty: empty, name)), \(Self.table(right, empty: empty, name))>"
+        }
+    }
+
+    private static func values<Element>(_ tree: Interface.Tree<Element>, _ type: (Element) -> String) -> String {
+        switch tree {
+        case .empty: "Swift.Void"
+        case .one(let element): "Interface::Interface.Values<\(type(element)), Swift.Void>"
+        case .join(let left, let right): "Interface::Interface.Values<\(Self.values(left, type)), \(Self.values(right, type))>"
+        }
+    }
+
+    private static func bindings(of tree: Interface.Tree<String>, from list: String) -> [String] {
+        switch tree {
+        case .empty: []
+        case .one(let name): ["let \(name) = \(list).first"]
+
+        case .join(let left, let right):
+            ["let \(list)0 = \(list).first", "let \(list)1 = \(list).rest"]
+                + Self.bindings(of: left, from: "\(list)0")
+                + Self.bindings(of: right, from: "\(list)1")
         }
     }
 

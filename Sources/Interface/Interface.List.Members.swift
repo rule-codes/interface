@@ -15,3 +15,9 @@ where Head: Interface.Member, Tail: Interface.List.Members, Tail.Parent == Head.
     public typealias Parent = Head.Owner
     public typealias Children = Interface.Values<Head.Value, Tail.Children>
 }
+
+extension Interface.Join: Interface.List.Members
+where Left: Interface.List.Members, Right: Interface.List.Members, Right.Parent == Left.Parent {
+    public typealias Parent = Left.Parent
+    public typealias Children = Interface.Values<Left.Children, Right.Children>
+}

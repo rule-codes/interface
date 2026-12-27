@@ -23,3 +23,13 @@ where Head: Interface.Operation.Answerable, Tail: Interface.Answered.Operations,
         .init(Head.function(answering: answer, at: path), Tail.functions(answering: answer, at: path))
     }
 }
+
+extension Interface.Join: Interface.Answered.Operations
+where Left: Interface.Answered.Operations, Right: Interface.Answered.Operations, Right.Owner == Left.Owner {
+    public static func functions<Answer: Interface.Answer>(
+        answering answer: Answer,
+        at path: Interface.Path<Answer.Root, Left.Owner>
+    ) -> Interface.Values<Left.Functions, Right.Functions> {
+        .init(Left.functions(answering: answer, at: path), Right.functions(answering: answer, at: path))
+    }
+}
