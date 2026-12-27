@@ -10,16 +10,11 @@
             public init(
                 fileID: Swift::String = #fileID,
                 filePath: Path = #filePath,
-                line: Int = #line,
-                column: Int = #column,
+                line: Text.Line.Number = #line,
+                column: Text.Line.Column = #column,
                 report: @escaping @Sendable (Interface.Unimplemented.Error) -> Void
             ) {
-                self.location = Source.Location(
-                    fileID: fileID,
-                    filePath: filePath,
-                    line: Text.Line.Number(UInt(line)),
-                    column: Text.Line.Column(_unchecked: Cardinal(UInt(column)))
-                )
+                self.location = Source.Location(fileID: fileID, filePath: filePath, line: line, column: column)
                 self.report = report
             }
         }
@@ -73,10 +68,6 @@
             if let thrown = error as? Failure {
                 throw thrown
             }
-            Self.cannotAnswer(error)
-        }
-
-        private static func cannotAnswer(_ error: Interface.Unimplemented.Error) -> Never {
             fatalError("\(error): its output has no empty value and its failure cannot carry the error")
         }
 

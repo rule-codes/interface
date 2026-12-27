@@ -22,7 +22,7 @@ extension Interface.Derivation {
     ) -> [DeclSyntax] {
         do throws(Algebra.Shape.Failure) {
             let aliases = ([("\(Self.owner)", "Self")] + signature.children.map { ($0.alias, $0.domain.trimmedDescription) })
-                .map { DeclSyntax(stringLiteral: "\(access)typealias \($0.0) = \($0.1)") }
+                .map { DeclSyntax(source: "\(access)typealias \($0.0) = \($0.1)") }
             switch form {
             case .reified, .concrete:
                 return try Self.requirements(of: signature) + aliases
@@ -40,7 +40,7 @@ extension Interface.Derivation {
                 return try aliases + direct(signature, access: access, sendable: sendable)
             }
         } catch {
-            return [DeclSyntax(stringLiteral: "#error(\(String(reflecting: String(describing: error))))")]
+            return [DeclSyntax(source: "#error(\(String(reflecting: String(describing: error))))")]
         }
     }
 
@@ -74,14 +74,14 @@ extension Interface.Derivation {
                 model: model,
                 unlabelled: primaries.count == 1 ? [primaries[0].storage] : [],
                 access: access
-            ) + calls).map { DeclSyntax(stringLiteral: $0) }
+            ) + calls).map(DeclSyntax.init(source:))
     }
 
     private static func requirements(of signature: Interface.Analysis) -> [DeclSyntax] {
         guard signature.symbols.contains(where: { $0.signature.effects?.asyncSpecifier != nil }) else { return [] }
         return [
             DeclSyntax(
-                stringLiteral: """
+                source: """
                     #if !hasFeature(NonisolatedNonsendingByDefault)
                     #error("@Interface with an async operation needs the upcoming feature NonisolatedNonsendingByDefault; enable it, or write @Interface(.direct)")
                     #endif
@@ -172,7 +172,7 @@ extension Interface.Derivation {
             members: { symbol in
                 [
                     DeclSyntax(
-                        stringLiteral: """
+                        source: """
                             \(access)typealias Call = \(owner).Call
                             \(access)static func call(_ input: consuming Input) -> Call { .\(symbol.case)(input) }
                             \(access)static func input(from call: consuming Call) -> Input? {
@@ -259,7 +259,7 @@ extension Interface.Derivation {
             + Self.bindings(of: Self.tree(signature.children.map(\.name.text)), from: "_children")
         return [
             DeclSyntax(
-                stringLiteral: """
+                source: """
                     \(access)enum Structure: Interface::Interface.Table {
                         \(access)typealias Owner = \(owner)
                         \(access)typealias Operations = \(operations)
@@ -269,7 +269,7 @@ extension Interface.Derivation {
                     """
             ),
             DeclSyntax(
-                stringLiteral: """
+                source: """
                     \(access)init(functions _functions: \(functions), children _children: \(values)) {
                         \(bindings.joined(separator: "\n"))
                         self.product = \(construction)
@@ -280,11 +280,10 @@ extension Interface.Derivation {
     }
 
     private static func tree<Element>(_ elements: [Element]) -> Interface.Tree<Element> {
-        switch elements.count {
-        case 0: .empty
-        case 1: .one(elements[0])
-        default: .join(Self.tree(Array(elements[..<(elements.count / 2)])), Self.tree(Array(elements[(elements.count / 2)...])))
-        }
+        guard let first = elements.first else { return .empty }
+        let half = elements.count / 2
+        guard half > 0 else { return .one(first) }
+        return .join(Self.tree(Array(elements.prefix(half))), Self.tree(Array(elements.dropFirst(half))))
     }
 
     private static func table<Element>(_ tree: Interface.Tree<Element>, empty: String, _ name: (Element) -> String) -> String {
@@ -333,7 +332,7 @@ extension Interface.Derivation {
             [("Primary", run.name), ("Request", "\(run.name).Input")]
             + ["Input", "Output", "Failure", "Application"].map { ($0, "\(run.name).\($0)") }
         return aliases.filter { !declared.contains($0.0) }.map { name, type in
-            DeclSyntax(stringLiteral: "\(access)typealias \(name) = \(type)")
+            DeclSyntax(source: "\(access)typealias \(name) = \(type)")
         }
     }
 
@@ -364,9 +363,9 @@ extension Interface.Derivation {
             \(requirements.joined(separator: "\n"))
             }
             """
-        let declaration = DeclSyntax(stringLiteral: source)
+        let declaration = DeclSyntax(source: source)
         let analysis = Algebra.Shape.Syntax.Requirements(declaration.cast(ProtocolDeclSyntax.self))
-        return Model(declaration: DeclSyntax(stringLiteral: "@Product\n\(source)"), analysis: analysis)
+        return Model(declaration: DeclSyntax(source: "@Product\n\(source)"), analysis: analysis)
     }
 
     private static func witnesses(
@@ -403,7 +402,7 @@ extension Interface.Derivation {
                 """,
             ]
         }
-        return (stored + calls).map { DeclSyntax(stringLiteral: $0) }
+        return (stored + calls).map(DeclSyntax.init(source:))
     }
 
     private static func storage(
@@ -446,7 +445,7 @@ extension Interface.Derivation {
         access: String
     ) -> DeclSyntax {
         DeclSyntax(
-            stringLiteral: """
+            source: """
                 \(access)func callAsFunction(_ call: consuming Call) async throws {
                     \(signature.symbols.isEmpty && signature.children.isEmpty ? "" : "try await Call.run(self, call)")
                 }
@@ -579,7 +578,7 @@ extension Interface.Derivation {
             }.joined(separator: "\n")
         }
         let embedding = DeclSyntax(
-            stringLiteral: """
+            source: """
                 \(childEmbeddings(embedding: true))
                 \(access)struct Embedding<\(embeddingResult): ~Copyable\(parameters.isEmpty ? "" : ", " + parameters.map { "\($0): ~Copyable" }.joined(separator: ", "))>\(requirements) {
                     \(access)let embed: (consuming \(source)) -> \(embeddingResult)
@@ -592,7 +591,7 @@ extension Interface.Derivation {
         return [
             embedding,
             DeclSyntax(
-                stringLiteral: """
+                source: """
                     \(childEmbeddings(embedding: false))
                     \(capabilities)@Prisms
                     @Folds
@@ -620,7 +619,7 @@ extension Interface.Derivation {
                     """
             ),
             DeclSyntax(
-                stringLiteral: parameters.isEmpty
+                source: parameters.isEmpty
                     ? "\(access)typealias Call = Coproduct"
                     : "\(access)typealias Call = Coproduct<\((leaves.map(\.bound) + childParameters.map { $0.child.call(in: owner) }).joined(separator: ", "))>"
             ),

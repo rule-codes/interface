@@ -1,4 +1,5 @@
 import Interface
+import Source
 import Synchronization
 import Testing
 
@@ -17,6 +18,15 @@ enum Feed {
             func lines() -> AsyncThrowingStream<Int, any Swift.Error>
 
             func save() async throws(Feed.Failure) -> Int
+        }
+    }
+
+    @Interface
+    struct Archive: Archive.Interface, Sendable {
+        protocol Interface {
+            func load() throws(Interface::Interface.Unimplemented.Error) -> Int
+
+            func size() -> Int
         }
     }
 }
@@ -56,5 +66,35 @@ enum Feed {
             await #expect(throws: Feed.Failure.unimplemented("save")) { try await source.save() }
             #expect(operations.withLock { $0 } == ["save"])
         }
+
+        @Test
+        func `an unimplemented function whose failure is the error itself throws it, with the place the answer was made`() {
+            let answer = Interface.Unimplemented.Answer<Feed.Archive>(fileID: "Module/File.swift", filePath: "/File.swift", line: 3, column: 5) { _ in }
+            let error = Interface.Unimplemented.Error(
+                interface: "Archive",
+                operation: "load",
+                location: Source.Location(fileID: "Module/File.swift", filePath: "/File.swift", line: 3, column: 5)
+            )
+
+            #expect(throws: error) { try Feed.Archive(answering: answer).load() }
+        }
+
+        @Test
+        func `an unimplemented answer knows the line it was made on`() {
+            let answer = Interface.Unimplemented.Answer<Feed.Archive> { _ in }
+            let next: Text.Line.Number = #line
+
+            #expect(answer.location.line.underlying + 1 == next.underlying)
+            #expect(answer.location.file.id == #fileID)
+        }
+
+        #if os(macOS) || os(Linux) || os(Windows)
+            @Test(.timeLimit(.minutes(1)))
+            func `an unimplemented function with neither an empty output nor a failure stops the process`() async {
+                await #expect(processExitsWith: .failure) {
+                    _ = Feed.Archive(answering: Interface.Unimplemented.Answer<Feed.Archive> { _ in }).size()
+                }
+            }
+        #endif
     }
 #endif

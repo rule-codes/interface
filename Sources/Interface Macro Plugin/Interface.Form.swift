@@ -33,7 +33,7 @@ extension Interface.Form {
 
         default:
             throw MacroExpansionErrorMessage(
-                "@Interface takes its form as `.reified`, `.concrete` or `.direct`, written out; `\(first.expression.trimmedDescription)` is none of them."
+                refusing: "@Interface takes its form as `.reified`, `.concrete` or `.direct`, written out; `\(first.expression.trimmedDescription)` is none of them."
             )
         }
     }

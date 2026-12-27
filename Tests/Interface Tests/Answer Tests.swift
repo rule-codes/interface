@@ -49,6 +49,13 @@ enum Shop {
             func open() async -> Bool
         }
     }
+
+    @Interface
+    struct Till: Till.Interface, Sendable {
+        protocol Interface {
+            func count() throws(Shop.Failure) -> Int
+        }
+    }
 }
 
 extension Shop.Counter {
@@ -291,7 +298,7 @@ struct `Answer Tests` {
     @Test(.timeLimit(.minutes(1)))
     func `a sequence double answers each call with the next implementation and stays at the last`() async throws {
         let counter = Shop.Counter(
-            answering: Interface.Sequence([Shop.Counter.holding([]), .holding(["pen"]), .holding(["pen", "pen"])])
+            answering: Interface.Sequence(Shop.Counter.holding([]), .holding(["pen"]), .holding(["pen", "pen"]))
         )
 
         #expect(try await counter.stock.count(of: "pen") == 0)
@@ -302,7 +309,7 @@ struct `Answer Tests` {
 
     @Test(.timeLimit(.minutes(1)))
     func `a cycle double answers each call with the next implementation and starts again`() async throws {
-        let counter = Shop.Counter(answering: Interface.Cycle([Shop.Counter.holding([], open: false), .holding(["pen"])]))
+        let counter = Shop.Counter(answering: Interface.Cycle(Shop.Counter.holding([], open: false), .holding(["pen"])))
 
         #expect(await counter.open() == false)
         #expect(try await counter.stock.count(of: "pen") == 1)
@@ -325,6 +332,24 @@ struct `Answer Tests` {
                 "stock.names called", "stock.names returned", "orders.placeRush called", "orders.placeRush threw missing",
             ]
         )
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a logged interface tells of an asynchronous return and of a synchronous failure`() async {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
+        let entries = Mutex<[String]>([])
+        let counter = Shop.Counter(
+            answering: Interface.Logged(.holding(["pen"])) { entry in entries.withLock { $0.append(entry.description) } }
+        )
+        let till = Shop.Till(
+            answering: Interface.Logged(Shop.Till { _ throws(Shop.Failure) in throw .closed }) { entry in
+                entries.withLock { $0.append(entry.description) }
+            }
+        )
+
+        #expect(await counter.open())
+        #expect(throws: Shop.Failure.closed) { try till.count() }
+        #expect(entries.withLock { $0 } == ["open called", "open returned", "count called", "count threw closed"])
     }
 
     @Test(.timeLimit(.minutes(1)))

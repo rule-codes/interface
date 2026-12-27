@@ -51,9 +51,17 @@ struct `Double Tests` {
 
     @Test
     func `a sequence stays on its last value and a cycle starts again`() {
-        let sequence = Interface.Sequence([1, 2])
+        let sequence = Interface.Sequence(1, 2)
         #expect([sequence(), sequence(), sequence()] == [1, 2, 2])
-        let cycle = Interface.Cycle([1, 2])
+        let cycle = Interface.Cycle(1, 2)
         #expect([cycle(), cycle(), cycle()] == [1, 2, 1])
+    }
+
+    @Test
+    func `a sequence and a cycle of one value always give it`() {
+        let sequence = Interface.Sequence(7)
+        #expect([sequence(), sequence()] == [7, 7])
+        let cycle = Interface.Cycle(7)
+        #expect([cycle(), cycle()] == [7, 7])
     }
 }

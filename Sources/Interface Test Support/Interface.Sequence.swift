@@ -5,15 +5,18 @@ extension Interface {
 
     public final class Sequence<T: Sendable>: Sendable {
         @usableFromInline
-        internal let values: [T]
+        internal let first: T
+
+        @usableFromInline
+        internal let rest: [T]
 
         @usableFromInline
         internal let _index: Atomic<Int>
 
         @inlinable
-        public init(_ values: [T]) {
-            precondition(!values.isEmpty, "Interface.Sequence requires at least one value")
-            self.values = values
+        public init(_ first: T, _ rest: T...) {
+            self.first = first
+            self.rest = rest
             self._index = Atomic(0)
         }
     }
@@ -23,9 +26,8 @@ extension Interface.Sequence {
 
     @inlinable
     public func callAsFunction() -> T {
-        let last = values.index(before: values.endIndex)
         var current = _index.load(ordering: .relaxed)
-        while current < last {
+        while current < rest.count {
             let (exchanged, original) = _index.compareExchange(
                 expected: current,
                 desired: current + 1,
@@ -34,6 +36,6 @@ extension Interface.Sequence {
             if exchanged { break }
             current = original
         }
-        return values[current]
+        return current > 0 ? rest[current - 1] : first
     }
 }

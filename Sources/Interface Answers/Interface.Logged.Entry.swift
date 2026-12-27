@@ -30,7 +30,7 @@ extension Interface.Logged.Entry: CustomStringConvertible {
         }
         var text = ""
         text.reserveCapacity(
-            interface.reduce(0) { $0 + $1.utf8.count + 1 } + operation.utf8.count + outcome.utf8.count
+            interface.reduce(operation.utf8.count &+ outcome.utf8.count) { $0 &+ $1.utf8.count &+ 1 }
         )
         for name in interface {
             text += name

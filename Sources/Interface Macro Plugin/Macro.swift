@@ -25,11 +25,8 @@ extension Macro {
             form: form
         )
         let conformances = ["Interface::Interface.Structured"] + (signature.run == nil ? [] : ["Interface::Interface.Primary"])
-        do {
-            return [try ExtensionDeclSyntax("extension \(type): \(raw: conformances.joined(separator: ", ")) {}")]
-        } catch {
-            throw MacroExpansionErrorMessage(String(describing: error))
-        }
+        let source = "extension \(type.trimmedDescription): \(conformances.joined(separator: ", ")) {}"
+        return [DeclSyntax(source: source)].compactMap { $0.as(ExtensionDeclSyntax.self) }
     }
 
     public static func expansion(
@@ -39,22 +36,22 @@ extension Macro {
         in context: some MacroExpansionContext
     ) throws(MacroExpansionErrorMessage) -> [DeclSyntax] {
         guard let owner = declaration.as(StructDeclSyntax.self) else {
-            throw MacroExpansionErrorMessage("@Interface applies to a struct, whose stored closures are its implementation.")
+            throw MacroExpansionErrorMessage(refusing: "@Interface applies to a struct, whose stored closures are its implementation.")
         }
         guard Self.conformsToSemantic(owner) else {
             throw MacroExpansionErrorMessage(
-                "@Interface requires `\(owner.name.text)` to declare conformance to its own `Interface`; it is the model of its signature."
+                refusing: "@Interface requires `\(owner.name.text)` to declare conformance to its own `Interface`; it is the model of its signature."
             )
         }
         guard let semantic = Self.semantic(of: owner) else {
             throw MacroExpansionErrorMessage(
-                "@Interface on a struct requires a nested semantic protocol named `Interface`."
+                refusing: "@Interface on a struct requires a nested semantic protocol named `Interface`."
             )
         }
         let form = try Interface.Form(node)
         if form != .direct, let actor = Self.globalActor(of: owner) {
             throw MacroExpansionErrorMessage(
-                "@Interface cannot derive `\(owner.name.text)` under `@\(actor)`; its symbols and calls are not isolated. Isolate the closures instead."
+                refusing: "@Interface cannot derive `\(owner.name.text)` under `@\(actor)`; its symbols and calls are not isolated. Isolate the closures instead."
             )
         }
         let analysis = try Self.analysis(
@@ -69,17 +66,17 @@ extension Macro {
                 $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "Operations"
             })
         else {
-            throw MacroExpansionErrorMessage("@Interface composes its operation symbols; forward input capabilities on @Interface instead of attaching @Operations to its signature.")
+            throw MacroExpansionErrorMessage(refusing: "@Interface composes its operation symbols; forward input capabilities on @Interface instead of attaching @Operations to its signature.")
         }
         let input: Operation.Derivation.Input
         do {
             input = try Operation.Derivation.Input(node)
         } catch {
-            throw MacroExpansionErrorMessage(String(describing: error))
+            throw MacroExpansionErrorMessage(refusing: String(describing: error))
         }
         if case .direct = form, !input.attributes.isEmpty || !input.conformances.isEmpty {
             throw MacroExpansionErrorMessage(
-                "@Interface(.direct) derives no `Input`, so `inputConformances` and `inputAttributes` have nothing to apply to."
+                refusing: "@Interface(.direct) derives no `Input`, so `inputConformances` and `inputAttributes` have nothing to apply to."
             )
         }
         return Interface.Derivation.members(
@@ -177,7 +174,7 @@ extension Macro {
         let signature = Interface.Analysis(declaration: declaration, owner: owner, form: form, declared: Self.declared(in: type))
         guard signature.diagnostics.isEmpty else {
             throw MacroExpansionErrorMessage(
-                "@Interface cannot derive this finite signature: \(signature.diagnostics.joined(separator: "; "))."
+                refusing: "@Interface cannot derive this finite signature: \(signature.diagnostics.joined(separator: "; "))."
             )
         }
         return signature
