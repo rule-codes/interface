@@ -23,6 +23,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/algebra", branch: "main", traits: [.defaults, "Syntax"]),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
         .package(url: "https://github.com/rule-codes/source", branch: "main"),
         .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/operation", branch: "main", traits: [.defaults, "Syntax"]),
@@ -58,6 +59,7 @@ let package = Package(
                 .product(name: "Operation Macro", package: "operation"),
                 .product(name: "Optic", package: "optic"),
                 .product(name: "Optic Prism Macro", package: "optic"),
+                .product(name: "Ownership", package: "ownership"),
                 .product(name: "Product Macro", package: "product"),
             ]
         ),

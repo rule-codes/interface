@@ -77,4 +77,15 @@ extension `Concrete Tests` {
         #expect(try await Self.archive.rack.find(title: "Dune", year: 1965) == "Dune 1965")
         try await Self.archive(.rack(call))
     }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a change to a copy leaves the value it was copied from`() async {
+        var copy = Self.archive
+        copy.rack = Rack(find: { input throws(Rack.Missing) in input.title }, count: { _ in 3 })
+        let other = Archive.Structure.rack.value.set(copy, Rack(find: { _ throws(Rack.Missing) in "" }, count: { _ in 4 }))
+        #expect(await copy.rack.count() == 3)
+        #expect(await other.rack.count() == 4)
+        #expect(await Self.archive.rack.count() == 2)
+        #expect(await Archive(copy.product).rack.count() == 3)
+    }
 }

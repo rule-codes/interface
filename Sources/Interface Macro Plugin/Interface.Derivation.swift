@@ -72,6 +72,7 @@ extension Interface.Derivation {
             + (try Self.storage(
                 of: signature,
                 model: model,
+                form: .direct,
                 unlabelled: primaries.count == 1 ? [primaries[0].storage] : [],
                 access: access
             ) + calls).map(DeclSyntax.init(source:))
@@ -137,9 +138,9 @@ extension Interface.Derivation {
         let model = try Self.model(of: signature, implementation: implementation, owner: owner, access: access, sendable: sendable)
         return (try Self.operations(of: signature, model: model, access: access, inputAttributes: inputAttributes, inputConformances: inputConformances))
             + [model.declaration]
-            + (try Self.witnesses(of: signature, model: model, owner: owner, access: access, sendable: sendable))
+            + (try Self.witnesses(of: signature, model: model, form: form, owner: owner, access: access, sendable: sendable))
             + Self.primary(of: signature, access: access, declared: declared)
-            + (try Self.structure(of: signature, model: model, access: access))
+            + (try Self.structure(of: signature, model: model, form: form, access: access))
             + [Self.interpreter(of: signature, access: access)]
             + Self.call(of: signature, requests: requests, form: form, access: access)
     }
@@ -207,6 +208,7 @@ extension Interface.Derivation {
     private static func structure(
         of signature: Interface.Analysis,
         model: Model,
+        form: Interface.Form,
         access: String
     ) throws(Algebra.Shape.Failure) -> [DeclSyntax] {
         let owner = signature.owner.trimmedDescription
@@ -272,7 +274,7 @@ extension Interface.Derivation {
                 source: """
                     \(access)init(functions _functions: \(functions), children _children: \(values)) {
                         \(bindings.joined(separator: "\n"))
-                        self.product = \(construction)
+                        \(Self.assignment(of: construction, form: form))
                     }
                     """
             ),
@@ -316,6 +318,10 @@ extension Interface.Derivation {
 
     private static func construction(of record: Algebra.Shape.Syntax.Record) -> String {
         "Product(\(record.fields.map { "\(Operation.Signature.label(.identifier($0.name))): \($0.binding)" }.joined(separator: ", ")))"
+    }
+
+    private static func assignment(of construction: String, form: Interface.Form) -> String {
+        form == .concrete ? "self._product = .init(\(construction))" : "self.product = \(construction)"
     }
 
     private static func spelled(_ text: String) -> String {
@@ -371,6 +377,7 @@ extension Interface.Derivation {
     private static func witnesses(
         of signature: Interface.Analysis,
         model: Model,
+        form: Interface.Form,
         owner: String,
         access: String,
         sendable: Bool
@@ -378,6 +385,7 @@ extension Interface.Derivation {
         let stored = try Self.storage(
             of: signature,
             model: model,
+            form: form,
             unlabelled: Set(signature.run.map { [$0.case] } ?? []),
             access: access
         )
@@ -408,6 +416,7 @@ extension Interface.Derivation {
     private static func storage(
         of signature: Interface.Analysis,
         model: Model,
+        form: Interface.Form,
         unlabelled: Set<String>,
         access: String
     ) throws(Algebra.Shape.Failure) -> [String] {
@@ -420,19 +429,31 @@ extension Interface.Derivation {
         } catch {
             throw Algebra.Shape.Failure(String(describing: error))
         }
-        let stored: [String] = [
-            "\(access)var product: Product",
-            """
-            \(access)init(_ product: Product) {
-                self.product = product
-            }
-            """,
-            """
-            \(access)init(\(parameters)) {
-                self.product = \(construction)
-            }
-            """,
-        ]
+        let product =
+            form == .concrete
+            ? [
+                "var _product: Ownership::Ownership.Box<Product>",
+                """
+                \(access)var product: Product {
+                    _read { yield _product.value }
+                    _modify { yield &_product.value }
+                }
+                """,
+            ]
+            : ["\(access)var product: Product"]
+        let stored: [String] =
+            product + [
+                """
+                \(access)init(_ product: Product) {
+                    \(Self.assignment(of: "product", form: form))
+                }
+                """,
+                """
+                \(access)init(\(parameters)) {
+                    \(Self.assignment(of: construction, form: form))
+                }
+                """,
+            ]
         let children = signature.children.map {
             "\(access)var \($0.name.text): \($0.type(in: Self.owner)) { get { product.\($0.name.text) } set { product.\($0.name.text) = newValue } }"
         }
