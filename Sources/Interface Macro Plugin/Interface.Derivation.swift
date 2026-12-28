@@ -248,7 +248,7 @@ extension Interface.Derivation {
         let members = Self.table(children_, empty: empty) { "\(owner).Structure.\($0.name.trimmedDescription)" }
         let operations = Self.table(symbols, empty: empty) { "\(owner).\($0.name)" }
         let functions = Self.values(symbols) { "\(owner).\($0.name).Function" }
-        let values = Self.values(children_) { $0.type(in: owner) }
+        let values = Self.values(children_) { $0.domain.trimmedDescription }
         let construction: String
         do throws(Algebra.Shape.Failure) {
             let record = try model.analysis.storage()
