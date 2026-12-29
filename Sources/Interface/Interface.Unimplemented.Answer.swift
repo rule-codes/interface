@@ -68,6 +68,8 @@
             if let thrown = error as? Failure {
                 throw thrown
             }
+            // swift-linter:disable:next fatal error outside tests
+            // REASON: the output has no empty value and the failure cannot carry the error, so there is nothing to return or throw.
             fatalError("\(error): its output has no empty value and its failure cannot carry the error")
         }
 
