@@ -135,4 +135,14 @@ struct `Laws Tests` {
             )
         )
     }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `two subjects are alike where a call fails the same way on both, or on neither`() async {
+        let call: (Shop.Counter) async throws(Shop.Failure) -> Void = { counter throws(Shop.Failure) in
+            _ = try await counter.orders.place(rush: .init(name: "pen"))
+        }
+        #expect(await Interface.Laws.alike(.holding(["pen"]), .holding(["pen"]), call))
+        #expect(await Interface.Laws.alike(.holding([]), .holding([]), call))
+        #expect(await Interface.Laws.alike(Shop.Counter.holding(["pen"]), .holding([]), call) == false)
+    }
 }
