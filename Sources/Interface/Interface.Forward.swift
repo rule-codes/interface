@@ -30,3 +30,6 @@ extension Interface.Forward: Interface.Answer {
         try await O.run(path.child(of: base), input)
     }
 }
+
+extension Interface.Forward: Swift.Equatable where Root: Swift.Equatable {}
+extension Interface.Forward: Swift.Hashable where Root: Swift.Hashable {}
