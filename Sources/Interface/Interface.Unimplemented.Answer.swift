@@ -1,52 +1,65 @@
-#if !hasFeature(Embedded)
-    public import Source
+public import Source
 
-    extension Interface.Unimplemented {
-        public struct Answer<Root: Interface.Structured>: Sendable {
-            public let location: Source.Location
+extension Interface.Unimplemented {
+    public struct Answer<Root: Interface.Structured>: Sendable {
+        public let location: Source.Location
 
-            private let report: @Sendable (Interface.Unimplemented.Error) -> Void
+        private let report: @Sendable (Interface.Unimplemented.Error) -> Void
 
-            public init(
-                fileID: Swift::String = #fileID,
-                filePath: Path = #filePath,
-                line: Text.Line.Number = #line,
-                column: Text.Line.Column = #column,
-                report: @escaping @Sendable (Interface.Unimplemented.Error) -> Void
-            ) {
-                self.location = Source.Location(fileID: fileID, filePath: filePath, line: line, column: column)
-                self.report = report
-            }
+        public init(
+            fileID: Swift::String = #fileID,
+            filePath: Path = #filePath,
+            line: Text.Line.Number = #line,
+            column: Text.Line.Column = #column,
+            report: @escaping @Sendable (Interface.Unimplemented.Error) -> Void
+        ) {
+            self.location = Source.Location(fileID: fileID, filePath: filePath, line: line, column: column)
+            self.report = report
         }
     }
+}
 
-    extension Interface.Structured
-    where
-        Structure.Operations: Interface.Answered.Operations,
-        Structure.Members: Interface.Answered.Members
-    {
-        public init(answering answer: Interface.Unimplemented.Answer<Self>) {
-            self.init(answering: answer, at: .root)
-        }
+extension Interface.Structured
+where
+    Structure.Operations: Interface.Answered.Operations,
+    Structure.Members: Interface.Answered.Members
+{
+    public init(answering answer: Interface.Unimplemented.Answer<Self>) {
+        self.init(answering: answer, at: .root)
+    }
+}
+
+extension Interface.Unimplemented.Answer: Interface.Answer {
+    public func answer<O: Interface.Operation.Synchronous>(
+        _ operation: O.Type,
+        _ input: O.Input,
+        at path: Interface.Path<Root, O.Owner>
+    ) throws(O.Failure) -> O.Output {
+        try fallback(O.Output.self, O.Failure.self, interface: O.Owner.self, operation: O.name)
     }
 
-    extension Interface.Unimplemented.Answer: Interface.Answer {
-        public func answer<O: Interface.Operation.Synchronous>(
-            _ operation: O.Type,
-            _ input: O.Input,
-            at path: Interface.Path<Root, O.Owner>
-        ) throws(O.Failure) -> O.Output {
-            try fallback(O.Output.self, O.Failure.self, interface: O.Owner.self, operation: O.name)
-        }
+    public func answer<O: Interface.Operation.Asynchronous>(
+        _ operation: O.Type,
+        _ input: O.Input,
+        at path: Interface.Path<Root, O.Owner>
+    ) async throws(O.Failure) -> O.Output {
+        try fallback(O.Output.self, O.Failure.self, interface: O.Owner.self, operation: O.name)
+    }
 
-        public func answer<O: Interface.Operation.Asynchronous>(
-            _ operation: O.Type,
-            _ input: O.Input,
-            at path: Interface.Path<Root, O.Owner>
-        ) async throws(O.Failure) -> O.Output {
-            try fallback(O.Output.self, O.Failure.self, interface: O.Owner.self, operation: O.name)
+    #if hasFeature(Embedded)
+        private func fallback<Output: ~Copyable, Failure: Swift.Error, Owner>(
+            _ output: Output.Type,
+            _ failure: Failure.Type,
+            interface: Owner.Type,
+            operation: Swift::String
+        ) throws(Failure) -> Output {
+            let error = Interface.Unimplemented.Error(interface: "Interface", operation: operation, location: location)
+            report(error)
+            // swift-linter:disable:next fatal error outside tests
+            // REASON: Embedded Swift has no cast that finds an empty value or a failure that carries the error, so there is nothing to return or throw.
+            fatalError("this operation is not implemented")
         }
-
+    #else
         private func fallback<Output: ~Copyable, Failure: Swift.Error, Owner>(
             _ output: Output.Type,
             _ failure: Failure.Type,
@@ -86,5 +99,5 @@
                 return unsafe base.move()
             }
         }
-    }
-#endif
+    #endif
+}
