@@ -124,6 +124,7 @@ let down = Files(answering: Interface.Replaced(files, Files.Get.self) { _ throws
 
 ## Laws
 
+- `Interface.Laws.alike(_:_:_:)`
 - `Interface.Laws.associative(_:_:_:_:)`
 - `Interface.Laws.composite(_:then:_:_:at:on:)`
 - `Interface.Laws.forward(_:_:at:as:)`
