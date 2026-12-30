@@ -22,6 +22,14 @@ extension Files.Structure {
 }
 ```
 
+## Replacing one operation
+
+`Interface.Replaced`, of `Interface Test Support`, is an implementation in which one operation answers otherwise; the others and the children answer as before:
+
+```swift
+let down = Files(answering: Interface.Replaced(files, Files.Get.self) { _ throws(Files.Failure) in throw .unreachable })
+```
+
 ## Limits
 
 - A struct that is to be `Sendable` says so in its own declaration, so that its closures are stored as `@Sendable`. A conformance in an extension, or one inherited from the protocol, is not seen, and the compiler then reports that `product` is not `Sendable`.
