@@ -1,7 +1,7 @@
 public import Interface
 
 extension Interface {
-    public struct Dry<Root: Interface.Structured & Sendable>: Sendable {
+    public struct Dry<Root: Interface.Structured & Sendable> {
         @usableFromInline
         internal let live: Root
 

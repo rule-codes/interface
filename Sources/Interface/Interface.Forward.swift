@@ -1,7 +1,7 @@
 public import Operation
 
 extension Interface {
-    public struct Forward<Root: Interface.Structured & Sendable>: Sendable {
+    public struct Forward<Root: Interface.Structured & Sendable> {
         public let base: Root
 
         @inlinable

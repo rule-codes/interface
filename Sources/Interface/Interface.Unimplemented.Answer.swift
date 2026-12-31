@@ -1,7 +1,7 @@
 public import Source
 
 extension Interface.Unimplemented {
-    public struct Answer<Root: Interface.Structured>: Sendable {
+    public struct Answer<Root: Interface.Structured> {
         public let location: Source.Location
 
         private let report: @Sendable (Interface.Unimplemented.Error) -> Void
