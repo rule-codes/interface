@@ -1,5 +1,6 @@
 import Interface
 import Source
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -34,7 +35,7 @@ enum Feed {
 #if !hasFeature(Embedded)
     @Suite
     struct `Interface.Unimplemented.Answer Tests` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an unimplemented function answers a stream that ends at once`() async throws {
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let operations = Mutex<[String]>([])
@@ -53,7 +54,7 @@ enum Feed {
             #expect(operations.withLock { $0 } == ["ticks", "lines"])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an unimplemented asynchronous function reports the call and throws its failure`() async {
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let operations = Mutex<[String]>([])
@@ -89,7 +90,7 @@ enum Feed {
         }
 
         #if os(macOS) || os(Linux) || os(Windows)
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `an unimplemented function with neither an empty output nor a failure stops the process`() async {
                 await #expect(processExitsWith: .failure) {
                     _ = Feed.Archive(answering: Interface.Unimplemented.Answer<Feed.Archive> { _ in }).size()

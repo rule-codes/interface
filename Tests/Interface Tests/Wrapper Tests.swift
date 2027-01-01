@@ -1,4 +1,5 @@
 import Interface
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -67,7 +68,7 @@ private struct `Wrapper Tests` {
         count: { _ in 3 }
     )
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a wrapper exposes each operation as a callable property`() async throws {
         let added = try items.add(.init(value: "Blob"))
         let count = await items.count()
@@ -117,7 +118,7 @@ private struct `Wrapper Tests` {
         requireHashable(Store.Root.Call.items(.count()))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `an interface interprets its calls against the stored arrows`() async throws {
         // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let removed = Mutex<[Store.Item]>([])
@@ -148,7 +149,7 @@ private struct `Wrapper Tests` {
         let _: Store.Items.Count.Failure.Type = Never.self
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a root stores its children and is a model of its own signature`() async throws {
         let root = Store.Root(items: items)
         let count = await root.items.count()

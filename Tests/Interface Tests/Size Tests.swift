@@ -1,4 +1,5 @@
 import Interface
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])
@@ -74,7 +75,7 @@ extension `Size Tests` {
         #expect(MemoryLayout<Large>.size <= Self.bound)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `an interface of 1,290 operations is made on a thread of the cooperative pool`() async {
         #expect(await Self.made().a10.b8.f16() == nil)
     }

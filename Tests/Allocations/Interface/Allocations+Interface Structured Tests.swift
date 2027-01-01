@@ -55,7 +55,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Interface Logged answer async makes one allocation of the driver`() async {
             // CEILING: The counting driver makes one allocation when it runs an async call; the synchronous answer makes none.
             await Self.record("Interface.Logged.answer(_:_:at:)", expected: 1) {
@@ -103,7 +103,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Interface Dry answer async makes one allocation of the driver`() async {
             // CEILING: The counting driver makes one allocation when it runs an async call; the synchronous answer makes none.
             await Self.record("Interface.Dry.answer(_:_:at:)", expected: 1) {

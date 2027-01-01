@@ -1,5 +1,6 @@
 import Interface
 import Interface_Answers
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
@@ -111,7 +112,7 @@ extension Wide {
 
 @Suite
 struct `Wide Tests` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `an interface of many operations is built within the stack of a pool thread`() async {
         let wide = Wide(answering: Interface.Forward(.named))
 

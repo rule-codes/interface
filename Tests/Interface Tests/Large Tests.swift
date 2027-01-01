@@ -1,4 +1,5 @@
 import Interface
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])
@@ -247,7 +248,7 @@ struct Large: Large.Interface, Sendable {
     }
 }
 
-@Test(.timeLimit(.minutes(1)))
+@Test(.hang)
 func `an interface of many operations is made on a thread of the cooperative pool`() async {
     let answer = await Task.detached {
         await Large(answering: Interface.Unimplemented.Answer<Large> { _ in }).f240()

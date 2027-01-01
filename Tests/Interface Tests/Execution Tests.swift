@@ -1,4 +1,5 @@
 import Interface
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface private struct Answers: Answers.Interface {
@@ -8,7 +9,7 @@ import Testing
     }
 }
 
-@Test(.timeLimit(.minutes(1))) private func `typed execution and coproduct elimination agree with direct invocation`() async throws {
+@Test(.hang) private func `typed execution and coproduct elimination agree with direct invocation`() async throws {
     let domain = Answers(truth: { $0.value }, text: { $0.value.uppercased() })
     let truth = await Answers.Truth.Application(.init(false)).run(on: domain)
     #expect(truth == domain.truth(false))
@@ -24,7 +25,7 @@ import Testing
     struct Permit: ~Copyable { let value: Int }
     protocol Interface { func token(_ value: Int) -> Permit }
 }
-@Test(.timeLimit(.minutes(1))) private func `typed execution retains noncopyable results`() async throws {
+@Test(.hang) private func `typed execution retains noncopyable results`() async throws {
     let owner = Resource(token: { .init(value: $0.value) })
     let answer = await Resource.Token.Application(.init(42)).run(on: owner)
     #expect(answer.value == 42)
@@ -64,7 +65,7 @@ import Testing
         func `repeat`(_ value: String) -> String
     }
 }
-@Test(.timeLimit(.minutes(1))) private func `a child and a call named as keywords are held, called and dispatched`() async throws {
+@Test(.hang) private func `a child and a call named as keywords are held, called and dispatched`() async throws {
     let owner = Keyworded(repeat: { $0.value + $0.value }, public: .init { $0.value })
     #expect(owner.public(true) == true)
     #expect(owner.repeat("a") == "aa")
@@ -90,7 +91,7 @@ import Testing
     }
 }
 
-@Test(.timeLimit(.minutes(1))) private func `nested dispatch preserves injection and executes exactly one operation`() async throws {
+@Test(.hang) private func `nested dispatch preserves injection and executes exactly one operation`() async throws {
     actor Recorder {
         var values: [String] = []
         func append(_ value: String) { values.append(value) }

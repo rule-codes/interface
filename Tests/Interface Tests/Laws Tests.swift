@@ -1,6 +1,7 @@
 import Interface
 import Interface_Test_Support
 import Operation
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 extension Shop.Desk {
@@ -66,20 +67,20 @@ struct `Laws Tests` {
         #expect(Interface.Laws.associative(root, leaf, Shop.Orders.PlaceRush.self, .init(rush: pen)))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `an interface built from the forwarding answer answers as its base`() async {
         #expect(await Interface.Laws.forward(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, as: .holding(["pen"])))
         #expect(await Interface.Laws.forward(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, as: .holding([])))
         #expect(await Interface.Laws.forward(Shop.Counter.Open.self, .init(), at: .root, as: .holding([], open: false)))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a recorded interface answers as its base and records the one call`() async {
         #expect(await Interface.Laws.recorded(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, as: .holding(["pen"])))
         #expect(await Interface.Laws.recorded(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, as: .holding([])))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a map runs the calls of its base that its program names, in order`() async {
         #expect(
             await Interface.Laws.traces(
@@ -103,7 +104,7 @@ struct `Laws Tests` {
         )
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a program of calls of children runs the calls it names, in order, and answers as the map it replaces`() async throws {
         var trace: [Shop.Counter.Call] = []
         let total = try await Shop.Desk.total().run(on: .holding(["pen"])) { trace.append($0) }
@@ -122,7 +123,7 @@ struct `Laws Tests` {
         await #expect(throws: Shop.Failure.missing) { try await Shop.Desk.programmed(.holding([])).total() }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `the calls of a composite of two maps are the calls of the first map for each call of the second`() async {
         #expect(
             await Interface.Laws.composite(
@@ -136,7 +137,7 @@ struct `Laws Tests` {
         )
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `two subjects are alike where a call fails the same way on both, or on neither`() async {
         let call: (Shop.Counter) async throws(Shop.Failure) -> Void = { counter throws(Shop.Failure) in
             _ = try await counter.orders.place(rush: .init(name: "pen"))

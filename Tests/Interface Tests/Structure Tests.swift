@@ -1,5 +1,6 @@
 import Interface
 import Operation
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface private struct StructureLeaf: StructureLeaf.Interface {
@@ -20,7 +21,7 @@ private func invokePrimary<Domain: Interface.Primary>(_ domain: Domain, _ input:
     try await Domain.Primary.run(domain, input)
 }
 
-@Test(.timeLimit(.minutes(1))) func `primary coordinate uses the original operation and implementation`() async throws {
+@Test(.hang) func `primary coordinate uses the original operation and implementation`() async throws {
     let domain = StructureLeaf { $0.value + 1 }
     let value = try await invokePrimary(domain, .init(41))
     #expect(value == 42)

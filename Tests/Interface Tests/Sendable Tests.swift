@@ -1,4 +1,5 @@
 import Interface
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface
@@ -6,7 +7,7 @@ private struct SendingDomain: SendingDomain.Interface, Sendable {
     protocol Interface { func callAsFunction(_ value: Int) async throws(CancellationError) -> Int }
 }
 
-@Test(.timeLimit(.minutes(1))) private func `checked sending interface runs in another task`() async throws {
+@Test(.hang) private func `checked sending interface runs in another task`() async throws {
     let domain = SendingDomain { $0.value + 1 }
     let task = Task.detached { try await domain(41) }
     #expect(try await task.value == 42)

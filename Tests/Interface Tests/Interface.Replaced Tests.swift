@@ -1,5 +1,6 @@
 import Interface
 import Interface_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])
@@ -29,7 +30,7 @@ struct Drawer: Drawer.Interface, Sendable {
         drawer: Drawer(open: { input throws(Drawer.Locked) in "drawer \(input.key)" })
     )
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `one operation is replaced, and the others and those of a child answer as before`() async throws {
         let locked = Desk(answering: Interface.Replaced(Self.desk, Desk.Open.self) { _ throws(Drawer.Locked) in throw Drawer.Locked() })
         await #expect(throws: Drawer.Locked()) { try await locked.open(1) }
@@ -38,7 +39,7 @@ struct Drawer: Drawer.Interface, Sendable {
         #expect(try await Self.desk.open(1) == "desk 1")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a replacement can ask the implementation it takes the place of, and is replaced in turn`() async throws {
         let louder = Desk(
             answering: Interface.Replaced(Self.desk, Desk.Open.self) { input throws(Drawer.Locked) in try await Self.desk.open(input.key) + "!" }

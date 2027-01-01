@@ -1,4 +1,5 @@
 import Interface
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Interface(.concrete, inputConformances: ["Swift.Hashable", "Swift.Sendable"])
@@ -78,7 +79,7 @@ extension `Concrete Tests` {
         try await Self.archive(.rack(call))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a change to a copy leaves the value it was copied from`() async {
         var copy = Self.archive
         copy.rack = Rack(find: { input throws(Rack.Missing) in input.title }, count: { _ in 3 })
