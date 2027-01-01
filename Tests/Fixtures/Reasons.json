@@ -1,24 +1,10 @@
 [
   {
-    "place": "Sources/Interface Macro Plugin/DeclSyntax.swift init unseen",
-    "digest": "1cd73279682a039d-f34b297381bd23ba",
-    "claim": "safe",
-    "reason": "DeclSyntax(stringLiteral:) takes every String: the parser of swift-syntax gives a tree for any text and marks what is wrong inside it. source is handed on unchanged.",
-    "writer": 10126
-  },
-  {
     "place": "Sources/Interface Macro Plugin/Interface.Derivation.swift model unseen",
-    "digest": "564c8c03082d35b5-90ded91fde90de47",
+    "digest": "564c8c03082d35b5-0bba991b4f3921b3",
     "claim": "safe",
-    "reason": "The cast stops only where the node is no protocol. The text parsed is source, written just above: it opens with access, which is empty or one access modifier, and then the words protocol Model and a brace, and the parser makes a protocol declaration of a text that begins so, whatever stands between the braces.",
-    "writer": 10126
-  },
-  {
-    "place": "Sources/Interface Macro Plugin/MacroExpansionErrorMessage.swift init unseen",
-    "digest": "b53a105d1b3b8475-f34b297381bd23ba",
-    "claim": "safe",
-    "reason": "The initializer of swift-syntax only stores its String, so every value of reason is taken.",
-    "writer": 10126
+    "reason": "The cast stops only where the node is no protocol. The text parsed is source, written just above: it opens with access, which is empty or one access modifier, then the words protocol Model, perhaps the clause : Swift.Sendable, and a brace, and the parser makes a protocol declaration of a text that begins so, whatever stands between the braces.",
+    "writer": 11717
   },
   {
     "place": "Sources/Interface Test Support/Interface.Cycle.swift callAsFunction index",
@@ -29,51 +15,44 @@
   },
   {
     "place": "Sources/Interface Test Support/Interface.Sequence.swift callAsFunction index",
-    "digest": "52739707884bc954-d1196d6d1f120e50",
+    "digest": "52739707884bc954-c9db9060759c2d79",
     "claim": "safe",
     "reason": "current is above 0 by the condition of the same line, and at most rest.count: init sets _index to 0, and the one write after it adds 1 to a value that the loop's condition, current < rest.count, holds below the count of rest, which is a let.",
-    "writer": 10126
+    "writer": 11717
   },
   {
     "place": "Sources/Interface/Interface.Unimplemented.Answer.swift answer call",
-    "digest": "1ae629e90bc4f734-3d30c370b3379443",
+    "digest": "9b7499df79a1699a-1121697b0af8cf74",
     "claim": "precondition",
     "reason": "The signature is fixed by Interface.Answer: it throws only O.Failure and gives an O.Output. Where the output has no empty value and the failure cannot hold the error, no answer exists; fallback reports the call first and then stops.",
-    "writer": 10126
+    "writer": 11717
   },
   {
     "place": "Sources/Interface/Interface.Unimplemented.Answer.swift answer call",
-    "digest": "a297b4cc5a400654-3d30c370b3379443",
+    "digest": "fc2630c917050917-1121697b0af8cf74",
     "claim": "precondition",
     "reason": "The signature is fixed by Interface.Answer, as for the synchronous answer: the asynchronous one throws only O.Failure and gives an O.Output, and where neither can be made from the error, fallback reports the call and then stops.",
-    "writer": 10126
+    "writer": 11717
   },
   {
     "place": "Sources/Interface/Interface.Unimplemented.Answer.swift fallback fatal",
-    "digest": "d2c9a7372efbdb93-3dcb613707dc1a64",
+    "digest": "30c0e330b3013dae-bfc74146230fb67b",
     "claim": "precondition",
     "reason": "fallback has the signature that both answers of Interface.Answer need: a value of any Output or an error of any Failure. The lines above try each value and each error that can be made; a function that promises, say, an Int and no failure leaves none.",
-    "writer": 10126
+    "writer": 11717
   },
   {
     "place": "Sources/Interface/Interface.Unimplemented.Answer.swift empty unseen",
-    "digest": "6e9392049943f164-8e9831530985fd3b",
+    "digest": "0d5e216e7808b17c-4c193d2b310f84ea",
     "claim": "safe",
     "reason": "unsafeBitCast stops only on types of different sizes. Output.self of a generic Output and Any.Type are both one pointer to the metadata of a type.",
-    "writer": 10126
-  },
-  {
-    "place": "Sources/Interface/Interface.Unimplemented.Answer.swift empty unseen",
-    "digest": "4b1a21b3c0e0e4a7-8e9831530985fd3b",
-    "claim": "safe",
-    "reason": "withUnsafeTemporaryAllocation(of:capacity:_:) takes every capacity of 0 or more, and the capacity here is the literal 1, so the buffer has a base address too.",
-    "writer": 10126
+    "writer": 11717
   },
   {
     "place": "Sources/Interface/Interface.Unimplemented.Empty.swift initialize unseen",
-    "digest": "d2f0f969dae3e299-b350da1b654fbd3c",
+    "digest": "ade787b2b5cba3a6-5dfcb2fedbd1c2f2",
     "claim": "safe",
     "reason": "initializeMemory(as:to:) asks for memory aligned and large enough for one Self. The one caller, Interface.Unimplemented.Answer.empty, calls it on the type that Output is, with the address of a temporary allocation made for one Output.",
-    "writer": 10126
+    "writer": 11717
   }
 ]
