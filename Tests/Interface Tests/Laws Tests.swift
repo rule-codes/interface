@@ -1,6 +1,7 @@
 import Interface
 import Interface_Test_Support
 import Operation
+import Source
 import Standard_Library_Extensions_Test_Support
 import Testing
 
@@ -146,4 +147,51 @@ struct `Laws Tests` {
         #expect(await Interface.Laws.alike(.holding([]), .holding([]), call))
         #expect(await Interface.Laws.alike(Shop.Counter.holding(["pen"]), .holding([]), call) == false)
     }
+
+    @Test(.hang)
+    func `an interface built from an answer gives at each operation what the answer gives`() async {
+        let names = Interface.Path<Shop.Counter, Shop.Counter>.root.appending(Shop.Counter.Structure.stock.self)
+        for stock in [["pen"], []] {
+            let answer = Interface.Forward(Shop.Counter.holding(stock))
+            #expect(await Interface.Laws.synchronous(Shop.Stock.Names.self, .init(), at: names, from: answer))
+            #expect(await Interface.Laws.asynchronous(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, from: answer))
+        }
+    }
+
+    @Test(.hang)
+    func `a child of an interface built from an answer answers as the child built from it at its path`() async {
+        let answer = Interface.Forward(Shop.Counter.holding(["pen"]))
+        #expect(await Interface.Laws.answerable(Shop.Orders.PlaceRush.self, .init(rush: pen), at: orders, from: answer))
+    }
+
+    @Test
+    func `the call of a primary operation holds its input`() {
+        #expect(Interface.Laws.primary(Doubling.self, .init(21)))
+    }
+
+    @Test
+    func `a failure that carries the unimplemented error tells two operations apart`() {
+        let location = Source.Location(fileID: "Module/File.swift", filePath: "/File.swift", line: 3, column: 5)
+        let read = Interface.Unimplemented.Error(interface: "Files", operation: "read", location: location)
+        let write = Interface.Unimplemented.Error(interface: "Files", operation: "write", location: location)
+        #expect(Interface.Laws.carried(Missing.self, read, write))
+        #expect(Interface.Laws.carried(Missing.self, read, read))
+        #expect(!Interface.Laws.carried(Silent.self, read, write))
+    }
+}
+
+@Interface private struct Doubling: Doubling.Interface {
+    protocol Interface { func callAsFunction(_ value: Int) -> Int }
+}
+
+extension Doubling.Run.Input: Equatable {}
+
+private struct Missing: Interface.Unimplemented.Carrier, Equatable {
+    let operation: String
+
+    static func unimplemented(_ error: Interface.Unimplemented.Error) -> Self { Self(operation: error.operation) }
+}
+
+private struct Silent: Interface.Unimplemented.Carrier, Equatable {
+    static func unimplemented(_ error: Interface.Unimplemented.Error) -> Self { Self() }
 }
